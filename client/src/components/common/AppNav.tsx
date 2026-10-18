@@ -21,7 +21,10 @@ const LINKS: Array<{ to: string; label: string }> = [
   { to: '/about', label: 'Method' },
 ];
 
-/** The release stamp: the number with its long date, or a lone stand-in on day zero or after a failed load (the screen explains either), or null while loading. */
+/** The current route is ink, and underlined in a Windows contrast theme, which paints every link one colour. */
+const ACTIVE_LINK = 'text-ink forced-colors:underline forced-colors:underline-offset-[6px]';
+
+/** The release stamp: the number with its long date, or a lone stand-in on day zero or after a failed load, or null while loading. */
 function stampFor(meta: Meta | null, failed: boolean): { short: string; long: string | null } | null {
   if (!meta) return failed ? { short: 'Release unavailable', long: null } : null;
   if (meta.updatedAt === null || meta.releaseNumber === null) return { short: 'Before the first release', long: null };
@@ -39,7 +42,7 @@ const NavItem: React.FC<NavItemProps> = ({ to, label }) => (
     to={to}
     end={to === '/'}
     className={({ isActive }) =>
-      `px-2.5 py-[7px] text-[14px] font-medium transition-colors hover:text-ink ${isActive ? 'text-ink' : 'text-ink-2'}`
+      `px-2.5 py-[7px] text-[14px] font-medium transition-colors hover:text-ink ${isActive ? ACTIVE_LINK : 'text-ink-2'}`
     }
     style={TRANSITION}
   >
@@ -66,25 +69,28 @@ export const AppNav: React.FC = () => {
     <header className="border-b border-line">
       <Rail>
         <div className="relative flex h-[68px] items-center justify-between gap-7">
-          <Link to="/" onClick={handleClose} className="flex items-center gap-2.5 text-ink transition-colors hover:text-ink-2" style={TRANSITION} aria-label="Rampr, home">
+          <Link to="/" onClick={handleClose} className="flex shrink-0 items-center gap-2.5 text-ink transition-colors hover:text-ink-2" style={TRANSITION} aria-label="Rampr, home">
             <StepMark className="-mr-px" />
             <span className="relative top-px text-[21px] font-semibold leading-none tracking-[-0.025em]">Rampr</span>
           </Link>
 
-          <nav aria-label="Primary" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 gap-1 md:flex">
+          <nav aria-label="Primary" className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 gap-1 md:flex print:hidden">
             {LINKS.map((link) => (
               <NavItem key={link.to} to={link.to} label={link.label} />
             ))}
           </nav>
 
-          <div className="flex items-center gap-5">
+          <div className="flex min-w-0 items-center gap-5">
             {stamp && (
-              <div className="flex items-center gap-4 whitespace-nowrap text-[13px] text-ink-2">
-                <Emphasis>{stamp.short}</Emphasis>
+              // The stamp may shrink and truncate on the narrowest phones, so it never pushes the toggle off-screen.
+              <div className="flex min-w-0 items-center gap-4 whitespace-nowrap text-[13px] text-ink-2">
+                <span className="min-w-0 truncate">
+                  <Emphasis>{stamp.short}</Emphasis>
+                </span>
                 {stamp.long && (
                   <>
-                    <span aria-hidden="true" className="hidden h-3 w-px bg-line-3 lg:block" />
-                    <span className="hidden lg:inline">{stamp.long}</span>
+                    <span aria-hidden="true" className="hidden h-3 w-px shrink-0 bg-line-3 min-[960px]:block print:block" />
+                    <span className="hidden min-[960px]:inline print:inline">{stamp.long}</span>
                   </>
                 )}
               </div>
@@ -94,7 +100,7 @@ export const AppNav: React.FC = () => {
               onClick={() => setOpen((prev) => !prev)}
               aria-expanded={open}
               aria-label={open ? 'Close navigation' : 'Open navigation'}
-              className="-mx-3.5 -my-4 px-3.5 py-4 text-ink-2 transition-colors hover:text-ink md:hidden"
+              className="-mx-3.5 -my-4 shrink-0 px-3.5 py-4 text-ink-2 transition-colors hover:text-ink md:hidden print:hidden"
               style={TRANSITION}
             >
               <ToggleGlyph open={open} />
@@ -106,7 +112,7 @@ export const AppNav: React.FC = () => {
       {/* Stays mounted and collapses via grid-rows (0fr → 1fr) so it animates open and closed;
           visibility flips only after the collapse finishes, keeping hidden links out of focus order. */}
       <div
-        className={`grid md:hidden ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] invisible'}`}
+        className={`grid md:hidden print:hidden ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] invisible'}`}
         style={{
           transition: open
             ? `grid-template-rows ${DURATION.normal}ms ${EASING}`
@@ -122,8 +128,8 @@ export const AppNav: React.FC = () => {
                 end={link.to === '/'}
                 onClick={handleClose}
                 className={({ isActive }) =>
-                  `border-t border-line-2 py-3 pl-[max(20px,env(safe-area-inset-left))] pr-[max(20px,env(safe-area-inset-right))] text-[15px] font-medium transition-colors
-                  hover:text-ink focus-visible:outline-offset-[-2px] ${isActive ? 'text-ink' : 'text-ink-2'}`
+                  `gutter-x border-t border-line-2 py-3 text-[15px] font-medium transition-colors
+                  hover:text-ink focus-visible:outline-offset-[-2px] ${isActive ? ACTIVE_LINK : 'text-ink-2'}`
                 }
                 style={TRANSITION}
               >

@@ -25,7 +25,7 @@ interface BoardMarket {
   changes: WindowFigures;
   /** The prior total each change is measured from, over the same boards, so its percentage is of what those boards had. */
   changeBases: WindowFigures;
-  /** Companies with `GATING_DAYS` snapshots and open roles whose live count equals or beats every snapshot in the last 90 days; `null` while globally gated. */
+  /** Companies with at least `GATING_DAYS` snapshots and open roles whose live count equals or beats every snapshot in the last 90 days; `null` while globally gated. */
   atHigh90: number | null;
   /** Share of all open roles held by the ten largest boards, as an integer percent; live from day one. */
   topTenShare: number;
@@ -33,7 +33,7 @@ interface BoardMarket {
 
 /** One row of the company table. */
 interface BoardCompany {
-  /** Position by open-role count across all companies (1 = most open roles). */
+  /** Position by open-role count across all companies (1 = most open roles, boards not yet read last). */
   rank: number;
   slug: string;
   name: string;
@@ -43,6 +43,8 @@ interface BoardCompany {
   sectorLabel: string;
   /** Live open-role count. */
   open: number;
+  /** False until a release has read the board (no snapshot and nothing open), when `open` is no count and the company ranks last. */
+  counted: boolean;
   /** Signed change vs. the snapshot on or before 7 days before the latest release; `null` only while gated, since a company past the gate always has that snapshot. */
   delta7d: number | null;
   /** Signed change vs. the snapshot on or before 30 days before the latest release; `null` when gated or no such snapshot exists. */
@@ -79,6 +81,7 @@ function toBoardCompany(row: Record<string, unknown>): BoardCompany {
     sector: String(row.sector_slug),
     sectorLabel: String(row.sector_label),
     open,
+    counted: Boolean(row.counted),
     delta7d: changeSince(open, toNullableInt(row.prior_open_7), daysTracked),
     delta30d: changeSince(open, toNullableInt(row.prior_open_30), daysTracked),
   };
@@ -159,9 +162,11 @@ export async function getBoard(limit: number): Promise<BoardResponse> {
     [TREND_WINDOW_DAYS, GATING_DAYS, TOP_SHARE_COUNT],
   );
 
+  // A board no release has read yet (no snapshot, nothing open) ranks after every counted one.
   const rowsResult = await query(
     `WITH open_counts AS (
-       SELECT c.id, c.slug, c.name, c.sector_slug, COUNT(l.id) AS open_now
+       SELECT c.id, c.slug, c.name, c.sector_slug, COUNT(l.id) AS open_now,
+              COUNT(l.id) > 0 OR EXISTS (SELECT 1 FROM daily_snapshots s WHERE s.company_id = c.id) AS counted
          FROM companies c
          LEFT JOIN listings l ON l.company_id = c.id
         GROUP BY c.id
@@ -188,11 +193,12 @@ export async function getBoard(limit: number): Promise<BoardResponse> {
        oc.name,
        oc.sector_slug,
        oc.open_now::int AS open_now,
+       oc.counted,
        s.label          AS sector_label,
        COALESCE(d.days_tracked, 0)::int AS days_tracked,
        p7.prior_open_7,
        p30.prior_open_30,
-       (ROW_NUMBER() OVER (ORDER BY oc.open_now DESC, oc.name ASC, oc.slug ASC))::int AS rank
+       (ROW_NUMBER() OVER (ORDER BY oc.counted DESC, oc.open_now DESC, oc.name ASC, oc.slug ASC))::int AS rank
      FROM open_counts oc
      JOIN sectors s ON s.slug = oc.sector_slug
      LEFT JOIN days d ON d.company_id = oc.id

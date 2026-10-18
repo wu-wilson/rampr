@@ -18,22 +18,23 @@ No views, no aggregate tables. Everything below is derived at query time.
 
 - **Open now** (per company) = `COUNT(*) FROM listings WHERE company_id = $1`. Never the latest snapshot — the count and the breakdowns must come from the same rows.
 - **Breakdowns** = `GROUP BY department | location | remote_type` over that company's `listings`.
-- **Work mix** (company) = shares of remote / hybrid / onsite over open roles; `unknown` is the residual, shown as "Not stated".
+- **Work mix** (company) = shares of remote / hybrid / onsite over open roles; `unknown` is the residual, shown as "Not stated". Whenever any role is open, the whole percents add to 100 (largest remainder).
 - **7-day change** (`delta7d`) = `open_now − open_count` from the **most recent snapshot on or before 7 days before the latest release** (tolerates a missed poll); `null` while the company has fewer than 14 snapshots (past that, a snapshot 7 days back always exists). **30-day change** (`delta30d`) is the same against 30 days before the latest release, and is also `null` until a snapshot that far back exists. Every window counts back from `MAX(snapshot_date)`, never the calendar day, so nothing shifts before the morning poll.
 - **Market changes** (1 / 7 / 30 / 90 days) = the sum of `open_now − prior` over every company whose own change is live (14 snapshots and a snapshot that old), so a board added mid-window never reads as growth; `null` while globally gated or when no company qualifies. `changeBases` holds the same companies' summed prior counts, the base each change's percentage is taken from. **Sector 7-day changes** use the same rule within a sector.
 - **At a 90-day high** = count of companies (with ≥14 snapshots and open roles) whose `open_now` ≥ `MAX(open_count)` over the last 90 days. **Top-ten share** = sum of the ten largest `open_now` over the total, integer percent.
 - **Release number** = `MAX(snapshot_date) − MIN(tracked_since) + 1`; `null` before the first poll.
 - **Market index point** (per day) = the sum of each company's latest `open_count` on or before that `snapshot_date`, so a company whose feed failed that morning, or that the poll hasn't reached yet, holds its last count rather than dropping out of the total.
 - **Breadth point** (per day) = count of companies whose `open_count` rose from their previous snapshot (`LAG` per company) and count that fell. A date where no company has a previous snapshot is left out of the series.
-- **Sector rank / share** (company page) = `ROW_NUMBER` by `open_now` within the sector, the sector's company count, and the sector's summed `open_now` (the client divides for the share).
+- **Counted** = the board has a snapshot or open listings; until a release reads it, it is `counted: false` on the board. **Rank** (board and company page) = `ROW_NUMBER` ordered by counted first, then `open_now` descending, then name and slug.
+- **Sector rank / share** (company page) = the same ordering within the sector, the sector's company count, and the sector's summed `open_now` (the client divides for the share).
 - **Movers** = per-company 7d `delta`, top N positive = heating, top N negative = cooling, each with its sector label. A company must have ≥14 of its own daily snapshots to appear.
 
 ## Gating
 
-`GATING_DAYS = 14` (mirror the constant in client and server, with a "keep in sync" comment).
+`GATING_DAYS = 14` (mirror the constant in the client, server, and cleanup, each with a "keep in sync" comment).
 
 - **Per-company** `gated = daysTracked < 14`, where `daysTracked = COUNT(*) FROM daily_snapshots WHERE company_id = $1`.
-- **Global** (market changes, index, breadth, sector changes, movers) `gated = COUNT(DISTINCT snapshot_date) < 14`; the market and sector changes and the movers also drop any company that hasn't cleared the per-company gate above.
+- **Global** (market changes, the 90-day-high count, index, breadth, sector changes, movers) `gated = COUNT(DISTINCT snapshot_date) < 14`; the market and sector changes, the 90-day-high count, and the movers also drop any company that hasn't cleared the per-company gate above.
 
 Gated trend fields return empty `points` / `null` deltas, with `gated: true` on the trajectory, index, and movers; the client renders the gated panel ("builds at 14 releases", N of 14 cells). Snapshot fields (open, breakdowns, sector totals) are never gated.
 
@@ -51,7 +52,7 @@ All read-only JSON under `/api`. Money-free; counts are integers. `updatedAt` = 
                "atHigh90": 14, "topTenShare": 38 },                                 // atHigh90 null when gated
   "companies": [
     { "rank": 1, "slug": "stripe", "name": "Stripe", "sector": "fintech",
-      "sectorLabel": "Fintech", "open": 812,
+      "sectorLabel": "Fintech", "open": 812, "counted": true,                     // false until a release reads the board
       "delta7d": 31, "delta30d": null }                                            // each null when gated / no prior
   ],
   "updatedAt": "2026-07-19"
@@ -102,7 +103,7 @@ The release stamp for the masthead and the facts the Method page cites; screens 
 ```jsonc
 { "updatedAt": "2026-07-19", "releaseNumber": 22,     // both null before the first poll; releaseNumber = days since tracking began + 1
   "firstRelease": "2026-06-28", "companyCount": 100,   // firstRelease null only with no companies seeded
-  "sources": { "greenhouse": 64, "lever": 10, "ashby": 26 } }
+  "sources": { "greenhouse": 61, "lever": 9, "ashby": 30 } }
 ```
 
 ## Day-zero

@@ -1,7 +1,26 @@
 import type { RemoteType } from './adapters/types';
 
-/** A feed's own workplace signal (Lever's `workplaceType`, Ashby's `isRemote`), or null to fall back to the location. */
-export type NativeRemoteFlag = 'remote' | 'hybrid' | 'onsite' | null;
+/** A feed's own workplace signal (Lever's and Ashby's `workplaceType`), or null to fall back to the location. */
+type NativeRemoteFlag = 'remote' | 'hybrid' | 'onsite' | null;
+
+/**
+ * Map a feed's `workplaceType` (Lever's `remote`/`hybrid`/`on-site`, Ashby's `Remote`/`Hybrid`/`OnSite`) to a native flag.
+ * @param workplaceType - The raw value, or null/undefined when the feed omits it
+ * @returns The flag, or null for anything else so the caller falls back to the location
+ */
+export function mapWorkplaceType(workplaceType: string | null | undefined): NativeRemoteFlag {
+  switch ((workplaceType ?? '').trim().toLowerCase()) {
+    case 'remote':
+      return 'remote';
+    case 'hybrid':
+      return 'hybrid';
+    case 'on-site':
+    case 'onsite':
+      return 'onsite';
+    default:
+      return null;
+  }
+}
 
 /**
  * Classify a role's work mix: a native flag wins, else the location string, else `unknown`.
@@ -24,18 +43,19 @@ export function inferRemoteType(
   if (normalized.includes('hybrid')) {
     return 'hybrid';
   }
-  if (normalized.includes('remote')) {
+  // Cloudflare labels a remote role tied to a region "Distributed".
+  if (normalized.includes('remote') || normalized.includes('distributed')) {
     return 'remote';
   }
   return 'onsite';
 }
 
 /**
- * Trim a raw department or team name, coalescing a blank or missing one to null.
- * @param raw - The raw department/team value from a feed, or null/undefined
- * @returns The trimmed department name, or null when absent or blank
+ * Trim a raw department, team, or location from a feed, dropping NUL characters Postgres text rejects, and coalesce a blank one to null.
+ * @param raw - The raw value from a feed, or null/undefined
+ * @returns The cleaned text, or null when absent or blank
  */
-export function cleanDepartment(raw: string | null | undefined): string | null {
-  const trimmed = (raw ?? '').trim();
+export function cleanText(raw: string | null | undefined): string | null {
+  const trimmed = (raw ?? '').replace(/\u0000/g, '').trim();
   return trimmed.length > 0 ? trimmed : null;
 }

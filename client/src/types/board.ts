@@ -39,6 +39,8 @@ export interface BoardCompany {
   /** Human-readable sector label, e.g. `Fintech`. */
   sectorLabel: string;
   open: number;
+  /** False until a release has read the board (no snapshot and nothing open), when `open` is no count and the company ranks last. */
+  counted: boolean;
   /** Signed 7-day change in open roles, or null while the company is gated. */
   delta7d: number | null;
   /** Signed 30-day change in open roles, or null when gated or without a release that old. */

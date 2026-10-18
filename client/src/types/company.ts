@@ -39,7 +39,7 @@ interface WorkMix {
   remote: WorkMixSlice;
   hybrid: WorkMixSlice;
   onsite: WorkMixSlice;
-  /** Residual bucket for postings that state no arrangement. */
+  /** Residual bucket for postings with no workplace flag and no location to infer one from. */
   unknown: WorkMixSlice;
 }
 

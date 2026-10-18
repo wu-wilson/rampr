@@ -4,6 +4,7 @@ import { Emphasis } from '../common/Emphasis';
 import { Rail } from '../common/Rail';
 import { StatusNote } from '../common/StatusNote';
 
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useMeta } from '../../hooks/useMeta';
 
 import { formatCount, formatReleaseTimeUtc, formatSpokenDateYear } from '../../lib/format';
@@ -21,10 +22,11 @@ interface MethodRow {
  * @returns The Method screen
  */
 export const AboutScreen: React.FC = () => {
+  useDocumentTitle('Method');
   const { meta, loading, error } = useMeta();
 
   if (!meta) {
-    return <StatusNote>{loading ? 'Reading the release.' : (error ?? 'Something went wrong.')}</StatusNote>;
+    return <StatusNote title="Method" loading={loading} error={error} />;
   }
 
   const rows: MethodRow[] = [
@@ -62,7 +64,7 @@ export const AboutScreen: React.FC = () => {
       key: 'History',
       body: (
         <>
-          The series {meta.firstRelease ? <>began on <Emphasis>{formatSpokenDateYear(meta.firstRelease)}</Emphasis> and</> : 'begins with the first release and'} only runs
+          The series {meta.updatedAt && meta.firstRelease ? <>began on <Emphasis>{formatSpokenDateYear(meta.firstRelease)}</Emphasis> and</> : 'begins with the first release and'} only runs
           forward. Nothing before that day was reconstructed, and nothing is ever estimated. Rampr keeps the last {SERIES_DAYS} days, which is as far back as any chart
           reaches.
         </>
@@ -90,8 +92,8 @@ export const AboutScreen: React.FC = () => {
   ];
 
   return (
-    <Rail className="pb-24">
-      <div className="grid gap-7 pt-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
+    <Rail className="pb-24 print:pb-0">
+      <div className="grid gap-7 pt-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14 print:block print:space-y-7">
         <div>
           <h1 className="max-w-[14em] font-light leading-[1.1] tracking-[-0.03em]" style={{ fontSize: 'clamp(30px, 3.8vw, 44px)' }}>
             What Rampr counts, and how.
@@ -101,11 +103,11 @@ export const AboutScreen: React.FC = () => {
             they are. There are no accounts, no alerts, and no models. Just the postings, counted the same way every day.
           </p>
         </div>
-        <div className="-mx-5 md:mx-0">
+        <div className="bleed-x md:mx-0">
           {rows.map((row) => (
             <div
               key={row.key}
-              className="grid gap-1.5 border-t border-line-2 px-5 py-[18px] first:border-line last:border-b last:border-b-line sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-6 md:px-0"
+              className="grid gap-1.5 border-t border-line-2 gutter-x py-[18px] first:border-line last:border-b last:border-b-line sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-6 md:px-0 print:break-inside-avoid"
             >
               <div className="text-[14px] font-medium">{row.key}</div>
               <p className="max-w-[60ch] text-[15px] text-ink-2">{row.body}</p>

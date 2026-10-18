@@ -30,11 +30,19 @@ function orderRows(rows: BoardCompany[], sort: BoardSort): BoardCompany[] {
     };
   const compare: Record<BoardSort['key'], (a: BoardCompany, b: BoardCompany) => number> = {
     name: (a, b) => a.name.localeCompare(b.name) * direction,
-    open: (a, b) => (b.open - a.open) * direction || a.name.localeCompare(b.name),
+    // Boards not yet read stay after every counted one, whichever way the counts run.
+    open: (a, b) => Number(!a.counted) - Number(!b.counted) || (b.open - a.open) * direction || a.name.localeCompare(b.name),
     d7: byChange((row) => row.delta7d),
     d30: byChange((row) => row.delta30d),
   };
   return [...rows].sort(compare[sort.key]);
+}
+
+/** The print line naming what a printed table holds, since paper has no controls, or null when it holds the whole board. */
+function printedScope(shown: number, matching: number, sectorLabel: string | undefined, query: string): string | null {
+  const noun = `${sectorLabel ? `${sectorLabel} ` : ''}${matching === 1 ? 'company' : 'companies'}${query ? ` matching “${query}”` : ''}`;
+  if (shown < matching) return `The first ${formatCount(shown)} of ${formatCount(matching)} ${noun}.`;
+  return sectorLabel || query ? `${formatCount(matching)} ${noun}.` : null;
 }
 
 interface ReleaseTableProps {
@@ -51,6 +59,7 @@ export const ReleaseTable: React.FC<ReleaseTableProps> = ({ companies }) => {
   const sector = useFilterStore((s) => s.sector);
   const setSector = useFilterStore((s) => s.setSector);
   const sort = useFilterStore((s) => s.sort);
+  const sortedByThirtyDays = sort.key === 'd30';
   const search = useFilterStore((s) => s.search);
   const [expanded, setExpanded] = useState(false);
   const rowsRef = useRef<HTMLDivElement>(null);
@@ -77,27 +86,37 @@ export const ReleaseTable: React.FC<ReleaseTableProps> = ({ companies }) => {
   }, [companies, sector, sectorListed, search, sort]);
 
   const shown = expanded ? matching : matching.slice(0, TABLE_PREVIEW_ROWS);
+  const sectorLabel = sectors.find((option) => option.slug === sector)?.label;
+  const scope = printedScope(shown.length, matching.length, sectorLabel, search.trim());
 
   return (
-    <Reveal className="pt-14">
+    <Reveal className="pt-14 print:break-before-page print:pt-0">
       <Caption title="Open postings by company">
         <TableControls sectors={sectors} />
       </Caption>
-      <div className="-mx-5 md:mx-0">
-        <TableHeader />
-        <div ref={rowsRef} className="relative grid">
-          {shown.map((company) => (
-            <CompanyRow key={company.slug} company={company} />
-          ))}
-          {shown.length === 0 && (
-            <p className="border-b border-line px-5 py-4 text-[14px] text-ink-3 md:px-4">
-              No company matches. {sectorListed ? 'Clear the search or choose another sector.' : 'Try another name.'}
-            </p>
-          )}
+      {/* On paper the table measures its own width for the narrow columns, since some browsers size print media queries to the window. */}
+      <div className="bleed-x md:mx-0 print:[container-type:inline-size]">
+        {/* On paper the header and rows form a table, so the header repeats at the top of every page the rows run onto. */}
+        <div className="print:table print:w-full">
+          <div className="print:table-header-group print:break-inside-avoid">
+            <TableHeader sortedByThirtyDays={sortedByThirtyDays} />
+          </div>
+          <div ref={rowsRef} className="relative grid print:table-row-group">
+            {shown.map((company) => (
+              <CompanyRow key={company.slug} company={company} sortedByThirtyDays={sortedByThirtyDays} />
+            ))}
+            {shown.length === 0 && (
+              <p className="border-b border-line gutter-x py-4 text-[14px] text-ink-3 md:px-4">
+                No company matches.{' '}
+                <span className="print:hidden">{sectorListed ? 'Clear the search or choose another sector.' : 'Try another name.'}</span>
+              </p>
+            )}
+            {scope && <p className="hidden gutter-x pt-3 text-[12.5px] text-ink-3 md:px-0 print:block print:break-before-avoid">{scope}</p>}
+          </div>
         </div>
       </div>
       {matching.length > TABLE_PREVIEW_ROWS && (
-        <div className="flex justify-center pt-3">
+        <div className="flex justify-center pt-3 print:hidden">
           <button type="button" onClick={() => setExpanded((prev) => !prev)} className="link h-[34px] text-[13px] font-medium">
             {expanded ? `Show the first ${TABLE_PREVIEW_ROWS} companies` : `Show all ${formatCount(matching.length)} companies`}
           </button>

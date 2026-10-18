@@ -9,7 +9,9 @@ const pool = new Pool({
   connectionString: config.databaseUrl,
   max: config.pollConcurrency,
   connectionTimeoutMillis: 5000,
-  // UTC so the snapshot's CURRENT_DATE is the release day; a statement timeout so a hung Postgres can't stall the run.
+  // UTC so the snapshot's CURRENT_DATE is the release day. The statement timeout ends a slow query on the server, and the
+  // longer client-side query timeout ends one a silent Postgres never answers, so a stalled database can't hang the run.
+  query_timeout: 45000,
   options: '-c timezone=UTC -c statement_timeout=30000',
 });
 
@@ -103,12 +105,11 @@ export async function reconcileCompany(
 
     await client.query('COMMIT');
   } catch (err) {
-    // Roll back best-effort; never let a failed ROLLBACK (e.g. a dead connection) mask the real cause.
-    try {
-      await client.query('ROLLBACK');
-    } catch {
-      /* ignore — the original error below is the meaningful one */
-    }
+    // Roll back best-effort, never letting a failed ROLLBACK mask the real cause. A connection that can't roll back
+    // (dead, or timed out on a silent Postgres) is discarded rather than returned to the pool.
+    await client.query('ROLLBACK').catch(() => {
+      broken = true;
+    });
     throw err;
   } finally {
     client.off('error', handleError);

@@ -62,6 +62,10 @@ export function useSnapToRules(
     const observer = new ResizeObserver(snap);
     observer.observe(lead);
     observer.observe(chart);
+    // A panel held at its snapped height doesn't resize when its content shrinks, so a change of content snaps again too.
+    const swaps = new MutationObserver(snap);
+    swaps.observe(lead, { childList: true });
+    swaps.observe(chart, { childList: true });
     window.addEventListener('resize', snap);
     document.fonts.ready.then(() => {
       if (!cancelled) snap();
@@ -69,6 +73,7 @@ export function useSnapToRules(
     return () => {
       cancelled = true;
       observer.disconnect();
+      swaps.disconnect();
       window.removeEventListener('resize', snap);
     };
   }, [bandRef, leadRef, chartRef]);

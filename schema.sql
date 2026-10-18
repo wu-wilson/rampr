@@ -1,12 +1,12 @@
 -- rampr — canonical Postgres schema + sector/company seed.
 -- Run once locally (psql rampr -f schema.sql) and once against Railway Postgres.
--- Four tables, no views: open counts + breakdowns are derived at query time, not stored.
+-- Four tables, no views: the live open count and breakdowns are derived from listings at query time.
 
 -- Sector lookup: display label + ordering, and the FK target for companies.
 CREATE TABLE sectors (
   slug        text PRIMARY KEY,              -- 'data-ai' (also the board filter param)
   label       text NOT NULL,                 -- 'Data/AI'
-  sort_order  smallint NOT NULL DEFAULT 0    -- market/filter display order
+  sort_order  smallint NOT NULL DEFAULT 0    -- breaks ties in the Market sector table
 );
 
 -- Companies we poll. Curated seed — ATS feeds carry no sector, so sector is assigned here.
@@ -17,8 +17,8 @@ CREATE TABLE companies (
   sector_slug    text NOT NULL REFERENCES sectors(slug),
   ats_provider   text NOT NULL CHECK (ats_provider IN ('greenhouse', 'lever', 'ashby')),
   ats_id         text NOT NULL,              -- greenhouse token / lever site / ashby org
-  careers_url    text,                       -- "view roles on X's board"
-  tracked_since  date NOT NULL DEFAULT CURRENT_DATE,
+  careers_url    text,                       -- the board link on the company page
+  tracked_since  date NOT NULL DEFAULT (now() AT TIME ZONE 'UTC')::date,
   CONSTRAINT companies_provider_ats_key UNIQUE (ats_provider, ats_id)
 );
 
@@ -31,10 +31,9 @@ CREATE TABLE listings (
   location     text,
   remote_type  text NOT NULL DEFAULT 'unknown'
                  CHECK (remote_type IN ('remote', 'hybrid', 'onsite', 'unknown')),
+  -- Leads with company_id, so it also serves the counts and breakdowns that filter or join listings by company.
   CONSTRAINT listings_company_external_key UNIQUE (company_id, external_id)
 );
--- Count + breakdowns are always scoped to one company.
-CREATE INDEX listings_company_idx ON listings (company_id);
 
 -- Forward-only time series: one open-count row per company per day; composite PK keeps the write idempotent.
 CREATE TABLE daily_snapshots (
@@ -43,7 +42,7 @@ CREATE TABLE daily_snapshots (
   open_count     integer NOT NULL CHECK (open_count >= 0),
   PRIMARY KEY (company_id, snapshot_date)
 );
--- Market index + movers scan by date across companies.
+-- Every read and the cleanup count back from MAX(snapshot_date), and the change and movers queries filter by date across companies.
 CREATE INDEX daily_snapshots_date_idx ON daily_snapshots (snapshot_date);
 
 -- Sector seed. Idempotent.
@@ -59,7 +58,7 @@ INSERT INTO sectors (slug, label, sort_order) VALUES
   ('other',        'Other',        9)
 ON CONFLICT (slug) DO NOTHING;
 
--- Company seed (listings/snapshots come from polling). Every ats_id verified live against its ATS at build time.
+-- Company seed (listings/snapshots come from polling). Tokens drift as companies change ATS; the seed-audit skill re-checks them.
 INSERT INTO companies (slug, name, sector_slug, ats_provider, ats_id, careers_url) VALUES
   ('databricks',      'Databricks',      'data-ai',      'greenhouse', 'databricks',   'https://boards.greenhouse.io/databricks'),
   ('openai',          'OpenAI',          'data-ai',      'ashby',      'openai',       'https://jobs.ashbyhq.com/openai'),
@@ -91,7 +90,7 @@ INSERT INTO companies (slug, name, sector_slug, ats_provider, ats_id, careers_ur
   ('vannevar-labs',   'Vannevar Labs',   'defense',      'greenhouse', 'vannevarlabs', 'https://boards.greenhouse.io/vannevarlabs'),
   ('figma',           'Figma',           'design',       'greenhouse', 'figma',        'https://boards.greenhouse.io/figma'),
   ('miro',            'Miro',            'design',       'ashby',      'miro',         'https://jobs.ashbyhq.com/miro'),
-  ('webflow',         'Webflow',         'design',       'greenhouse', 'webflow',      'https://boards.greenhouse.io/webflow'),
+  ('webflow',         'Webflow',         'design',       'ashby',      'webflow',      'https://jobs.ashbyhq.com/webflow'),
   ('descript',        'Descript',        'design',       'greenhouse', 'descript',     'https://boards.greenhouse.io/descript'),
   ('recraft',         'Recraft',         'design',       'ashby',      'recraft',      'https://jobs.ashbyhq.com/recraft'),
   ('gopuff',          'Gopuff',          'ecomm',        'lever',      'gopuff',       'https://jobs.lever.co/gopuff'),

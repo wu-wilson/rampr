@@ -6,7 +6,7 @@ description: Greenhouse / Lever / Ashby public feed endpoints, response shapes, 
 # ATS feeds
 
 All three are public JSON, no auth. Each adapter fetches one board token and returns `NormalizedListing[]`:
-`{ externalId, department, location, remoteType }` (`remoteType ∈ 'remote'|'hybrid'|'onsite'|'unknown'`). Title is not persisted — rampr only counts and breaks down roles. **One posting = one open role; never dedup.** Parse defensively with Zod; a missing optional field becomes `null` / `'unknown'`, not a throw.
+`{ externalId, department, location, remoteType }` (`remoteType ∈ 'remote'|'hybrid'|'onsite'|'unknown'`). Title is not persisted — rampr only counts and breaks down roles. **One posting = one open role; never dedup.** Parse defensively with Zod; a missing optional field becomes `null` / `'unknown'`, not a throw. Department and location are trimmed and stripped of NUL characters, which Postgres text rejects, and a blank one becomes `null` (`cleanText`), so a blank department falls back to the team where a feed has one.
 
 ## Greenhouse
 
@@ -19,7 +19,7 @@ All three are public JSON, no auth. Each adapter fetches one board token and ret
 ```
 - `externalId` = `String(job.id)`
 - `department` = first `departments[].name` that isn't empty or `"No Department"`, else `null`
-- `location` = `location.name ?? null`
+- `location` = `location.name`
 - `remoteType` — no native flag; infer from `location.name` (see below)
 
 ## Lever
@@ -32,8 +32,8 @@ All three are public JSON, no auth. Each adapter fetches one board token and ret
     "workplaceType": "remote" } ]
 ```
 - `externalId` = `id` (already a string)
-- `department` = `categories.department ?? categories.team ?? null`
-- `location` = `categories.location ?? null`
+- `department` = `categories.department`, else `categories.team`
+- `location` = `categories.location`
 - `remoteType` — prefer native `workplaceType`: `remote → remote`, `hybrid → hybrid`, `on-site`/`onsite → onsite`; else infer from `location`.
 
 ## Ashby
@@ -42,18 +42,18 @@ All three are public JSON, no auth. Each adapter fetches one board token and ret
 
 ```jsonc
 { "jobs": [ { "id": "uuid", "title": "…", "department": "Engineering",
-              "team": "Core", "location": "New York", "isRemote": true } ] }
+              "team": "Core", "location": "New York", "workplaceType": "Hybrid" } ] }
 ```
 - `externalId` = `id` (already a string)
-- `department` = `department ?? team ?? null`
-- `location` = `location ?? null`
-- `remoteType` — native `isRemote === true → remote`; else the shared location inference applies, which can still read `hybrid` or `remote` from the location string before falling to `onsite`.
+- `department` = `department`, else `team`
+- `location` = `location`
+- `remoteType` — prefer native `workplaceType`: `Remote → remote`, `Hybrid → hybrid`, `OnSite → onsite` (the same `mapWorkplaceType` as Lever); else infer from `location`. Ignore `isRemote`, which is true for hybrid roles too.
 
 ## Remote-type inference (shared helper)
 
 Given a native flag (if any) and a location string, in order:
-1. Native provider flag wins (`workplaceType`, `isRemote`).
-2. Else match the location string, case-insensitive: contains `hybrid` → `hybrid`; contains `remote` → `remote`; non-empty otherwise → `onsite`.
+1. Native provider flag wins (`workplaceType`).
+2. Else match the location string, case-insensitive: contains `hybrid` → `hybrid`; contains `remote` or `distributed` (Cloudflare's label for a remote role tied to a region) → `remote`; non-empty otherwise → `onsite`.
 3. Else → `unknown`.
 
 Keep the fallback conservative — `unknown` is honest and surfaces as a residual work-mix slice, whereas guessing skews the remote share.

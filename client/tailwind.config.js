@@ -1,16 +1,25 @@
-/** @type {import('tailwindcss').Config} */
+import defaultTheme from 'tailwindcss/defaultTheme';
 
 /** Reference a channel-based CSS custom property so Tailwind opacity modifiers resolve. */
 const ch = (name) => `rgb(var(${name}) / <alpha-value>)`;
 
+/** Tailwind's spacing scale in px, like the type, so a larger browser font size can't stretch the gaps around fixed-size text. */
+const spacing = Object.fromEntries(
+  Object.entries(defaultTheme.spacing).map(([key, value]) => [key, value.endsWith('rem') ? `${parseFloat(value) * 16}px` : value]),
+);
+
+/** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // Hover styles apply only where the pointer can hover, so a tap never leaves one stuck.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     screens: {
       sm: '560px',
       md: '760px',
       lg: '900px',
     },
+    spacing,
     extend: {
       colors: {
         paper: ch('--paper'),

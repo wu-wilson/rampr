@@ -4,7 +4,7 @@ import { Change } from '../common/Change';
 import { Emphasis } from '../common/Emphasis';
 
 import { formatCount } from '../../lib/format';
-import { changeVerb } from '../../lib/series';
+import { changeVerb, predatesWindow, unreadInWindow } from '../../lib/series';
 
 import { GATING_DAYS, SERIES_DAYS } from '../../constants/config';
 
@@ -36,11 +36,25 @@ const LeadSentence: React.FC<CompanyLeadProps> = ({ data, extremes }) => {
     );
   }
 
-  const span = data.trajectory.points.length >= SERIES_DAYS ? `a ${SERIES_DAYS}-day` : 'the series';
+  // No release inside the window has read the board, so the count is its last read's and no move is claimed.
+  if (unreadInWindow(data.trajectory)) {
+    return (
+      <>
+        <Emphasis>{formatCount(open)}</Emphasis> {open === 1 ? 'open posting' : 'open postings'} when its board was last read. {remoteClause}
+      </>
+    );
+  }
+
+  const span = predatesWindow(data.trajectory) ? `a ${SERIES_DAYS}-day` : 'the series';
   // A flat series sits at its own high and low at once, which says nothing, so it claims neither.
   const moved = extremes !== null && extremes.high.value > extremes.low.value;
-  const standing =
-    moved && open >= extremes.high.value ? `, ${span} high` : moved && open <= extremes.low.value ? `, ${span} low` : '';
+  const extreme = moved && open >= extremes.high.value ? 'high' : moved && open <= extremes.low.value ? 'low' : null;
+  // Kept on one line so "90-day" never breaks at its hyphen.
+  const standing = extreme && (
+    <>
+      , <span className="whitespace-nowrap">{span} {extreme}</span>
+    </>
+  );
   const move =
     delta7d === 0 ? (
       <>
@@ -62,7 +76,7 @@ const LeadSentence: React.FC<CompanyLeadProps> = ({ data, extremes }) => {
 
 interface CompanyLeadProps {
   data: CompanyResponse;
-  /** The series high and low, or null while the series is gated. */
+  /** The series high and low, or null with no point to read them from (gated, or no release inside the window). */
   extremes: SeriesExtremes | null;
 }
 
@@ -89,6 +103,8 @@ export const CompanyLead: React.FC<CompanyLeadProps> = ({ data, extremes }) => (
       <div className="mt-2 text-[15px]">
         {data.delta7d === null ? (
           <span className="text-ink-3">changes at {GATING_DAYS} releases</span>
+        ) : unreadInWindow(data.trajectory) ? (
+          <span className="text-ink-3">not read in {SERIES_DAYS} days</span>
         ) : (
           <>
             <Change delta={data.delta7d} /> <span className="text-ink-3">over 7 days</span>

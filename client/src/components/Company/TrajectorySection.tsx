@@ -68,7 +68,7 @@ export const TrajectorySection: React.FC<TrajectorySectionProps> = ({ name, traj
   const last = points[points.length - 1];
 
   return (
-    <div>
+    <div className="print:break-inside-avoid">
       <Caption title="Open postings, daily">
         {!trajectory.gated && <RangeTabs tabs={tabs} value={range} onChange={setRange} ariaLabel="Chart range" />}
       </Caption>
@@ -79,12 +79,21 @@ export const TrajectorySection: React.FC<TrajectorySectionProps> = ({ name, traj
           <div className={`transition-opacity ${fading ? 'opacity-0' : 'opacity-100'}`} style={TRANSITION}>
             <LineChart
               points={points}
+              previous={series[series.length - points.length - 1]?.value}
               height={HEIGHT}
               minPad={MIN_PAD}
-              ariaLabel={`${name} open postings per release over ${points.length} releases: ${formatCount(first.value)} on ${formatDate(first.date)}, ${formatCount(last.value)} on ${formatDate(last.date)}.`}
+              ariaLabel={
+                points.length === 1
+                  ? `${name} open postings: ${formatCount(first.value)} on ${formatDate(first.date)}.`
+                  : `${name} open postings per release over ${points.length} releases: ${formatCount(first.value)} on ${formatDate(first.date)}, ${formatCount(last.value)} on ${formatDate(last.date)}.`
+              }
             />
           </div>
-          <p className="mt-2 text-[12.5px] text-ink-3">The vertical axis is fitted to the series. The shaded columns are weekends.</p>
+          <p className="mt-2 text-[12.5px] text-ink-3">
+            {/* Paper has no range tabs, so a shortened window is named. */}
+            {shownRange !== 'all' && <span className="hidden print:inline">The last {formatCount(points.length)} releases. </span>}
+            The vertical axis is fitted to the series. The shaded columns are weekends.
+          </p>
         </>
       )}
     </div>

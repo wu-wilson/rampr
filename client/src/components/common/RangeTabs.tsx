@@ -30,7 +30,7 @@ export const RangeTabs: React.FC<RangeTabsProps> = ({ tabs, value, onChange, ari
   const transform = useSlidingIndicator(ref, value);
 
   return (
-    <div ref={ref} role="group" aria-label={ariaLabel} className="relative inline-flex h-[34px] gap-[22px] border-b border-line">
+    <div ref={ref} role="group" aria-label={ariaLabel} className="relative inline-flex h-[34px] gap-[22px] border-b border-line print:hidden">
       {tabs.map((tab) => {
         const active = tab.key === value;
         return (
@@ -40,7 +40,7 @@ export const RangeTabs: React.FC<RangeTabsProps> = ({ tabs, value, onChange, ari
             data-tab={tab.key}
             aria-pressed={active}
             onClick={() => onChange(tab.key)}
-            className={`-mb-px whitespace-nowrap border-b-2 border-transparent text-[13px] font-medium transition-colors hover:text-ink ${
+            className={`-mb-px whitespace-nowrap pb-[2px] text-[13px] font-medium transition-colors hover:text-ink ${
               active ? 'text-ink' : 'text-ink-2'
             }`}
             style={TRANSITION}
@@ -49,11 +49,13 @@ export const RangeTabs: React.FC<RangeTabsProps> = ({ tabs, value, onChange, ari
           </button>
         );
       })}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-px left-0 h-[2px] origin-left bg-ink transition-transform"
-        style={{ width: INDICATOR_BASE_WIDTH, transform, ...TRANSITION }}
-      />
+      {transform && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-px left-0 h-0 origin-left border-b-2 border-ink transition-transform"
+          style={{ width: INDICATOR_BASE_WIDTH, transform, ...TRANSITION }}
+        />
+      )}
     </div>
   );
 };

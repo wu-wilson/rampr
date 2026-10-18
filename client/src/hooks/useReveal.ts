@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { prefersReducedMotion } from '../lib/motion';
 
@@ -21,20 +22,29 @@ export function useReveal<T extends HTMLElement>(ref: RefObject<T>): RevealPhase
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element || prefersReducedMotion()) return;
-    if (element.getBoundingClientRect().top <= window.innerHeight) return;
 
-    setPhase('pending');
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setPhase('shown');
-          observer.disconnect();
-        }
-      },
-      { rootMargin: ROOT_MARGIN },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
+    let cancelled = false;
+    let observer: IntersectionObserver | null = null;
+    // Judge the section once this commit's layout-effect re-renders have settled (a chart above taking its measured
+    // height) but still before the first paint, so it is placed where it will first be drawn.
+    queueMicrotask(() => {
+      if (cancelled || element.getBoundingClientRect().top <= window.innerHeight) return;
+      flushSync(() => setPhase('pending'));
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setPhase('shown');
+            observer?.disconnect();
+          }
+        },
+        { rootMargin: ROOT_MARGIN },
+      );
+      observer.observe(element);
+    });
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+    };
   }, [ref]);
 
   return phase;

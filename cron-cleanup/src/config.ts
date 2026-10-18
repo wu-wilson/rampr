@@ -4,7 +4,7 @@ dotenv.config();
 /** Days of `daily_snapshots` history to keep when `RETENTION_DAYS` is unset or malformed. */
 const DEFAULT_RETENTION_DAYS = 90;
 
-/** Parse a retention-day count, falling back to the default when missing, `NaN`, or non-positive. */
+/** Parse a retention-day count, falling back to the default when it is missing or not a positive whole number. */
 function parseRetentionDays(raw: string | undefined): number {
   const parsed = Number(raw);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_RETENTION_DAYS;

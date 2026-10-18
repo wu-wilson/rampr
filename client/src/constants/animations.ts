@@ -1,8 +1,8 @@
 /** Interaction motion, in milliseconds. Everything a pointer or click triggers stays at or below 300ms. */
 export const DURATION = {
-  /** Hover colours, the range crossfade, the sliding tab underline. */
+  /** Hovers and toggles, the menu drawer, the range crossfade, the sliding tab underline, and a row fading in. */
   normal: 200,
-  /** Rows sliding to their new places after a sort. */
+  /** Rows sliding to their new places after a sort or filter. */
   smooth: 300,
 } as const;
 

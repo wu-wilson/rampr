@@ -32,13 +32,13 @@ export const HeroBand: React.FC<HeroBandProps> = ({ market, index, indexFailed }
   // The 32px band pads and 31px stacked gap are RULE_SPACING and RULE_SPACING - 1. Vertical paddings are trimmed by the
   // first and last lines' half-leading, so the ink sits the same distance from every border.
   return (
-    <section ref={bandRef} className="relative -mt-px flex flex-col justify-center overflow-hidden bg-paper py-8">
+    <section ref={bandRef} className="relative -mt-px flex flex-col justify-center overflow-hidden bg-paper py-8 print:!min-h-0 print:pb-0">
       <RulingBackdrop />
-      <Rail className="relative z-[1] grid gap-[31px] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8">
-        <div ref={leadRef} className="flex flex-col justify-between border border-line bg-paper px-6 pb-4 pt-5 lg:px-10 lg:pb-[33px] lg:pt-9">
+      <Rail className="relative z-[1] grid gap-[31px] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-8 print:grid-cols-1">
+        <div ref={leadRef} className="flex flex-col justify-between border border-line bg-paper px-6 pb-4 pt-5 lg:px-10 lg:pb-[33px] lg:pt-9 print:break-inside-avoid print:!min-h-0">
           <LeadPanel market={market} />
         </div>
-        <div ref={chartRef} className="flex flex-col gap-2.5 border border-line bg-paper px-6 py-[19px]">
+        <div ref={chartRef} className="flex flex-col gap-2.5 border border-line bg-paper px-6 py-[19px] print:break-inside-avoid print:!min-h-0">
           <HeroChart index={index} failed={indexFailed} />
         </div>
       </Rail>

@@ -95,11 +95,11 @@ Before the first deploy:
 
 1. Set `VITE_API_URL` on the client service before its first build. It is baked in at build time, and the default points at localhost.
 2. Apply `schema.sql` and trigger the poller once on the same UTC day. The release number counts days from the day the schema was applied, so a gap between the two would shift it.
-3. Keep the API hostname a DNS-only record at Cloudflare. The server trusts one proxy hop (Railway's edge); a second proxy in front would make every visitor share one rate-limit bucket.
+3. Keep the API hostname a DNS-only record at Cloudflare. The server trusts one proxy hop (Railway's edge); a second proxy in front would rate-limit by the proxy's addresses, so visitors would share its buckets.
 
 ## ⚙️ Configuration
 
-Every variable ships with a working default — `./launch.sh` runs on a fresh clone with no env files; override only to change a default.
+Every variable the server and client read in development ships with a working default, so `./launch.sh` runs on a fresh clone with no env files; override only to change a default.
 
 - **Local dev** — create `client/.env`, `server/.env`, `cron-poller/.env`, or `cron-cleanup/.env` (all gitignored).
 - **Production (Railway)** — variables are set in each service's **Variables** tab.
@@ -116,9 +116,9 @@ Every variable ships with a working default — `./launch.sh` runs on a fresh cl
 | Variable                   | Default                             | Description                                                         |
 | -------------------------- | ----------------------------------- | ------------------------------------------------------------------- |
 | `PORT`                     | `3001`                              | API listen port. Auto-injected by Railway in production.            |
-| `DATABASE_URL`             | `postgresql://localhost:5432/rampr` | Postgres connection, warned about when unset. Read endpoints return 503 if unreachable, or a cached copy under 15 minutes old. |
+| `DATABASE_URL`             | `postgresql://localhost:5432/rampr` | Postgres connection, warned about when unset. Read endpoints return 503 if it is unreachable or unresponsive, or a cached copy under 15 minutes old. |
 | `ALLOWED_ORIGINS`          | `*`                                 | Comma-separated CORS allowlist. Set to `https://rampr.dev` in prod. |
-| `READ_RATE_LIMIT_PER_HOUR` | `600`                               | Read requests/hr/IP across the GET endpoints.                       |
+| `READ_RATE_LIMIT_PER_HOUR` | `600`                               | Read requests/hr per IP (IPv6 by /56) across the GET endpoints.     |
 | `CACHE_TTL_SECONDS`        | `300`                               | Seconds a successful read is cached in memory and in browsers. `0` turns caching off. |
 
 #### Cron Poller (`cron-poller/`)
@@ -137,6 +137,6 @@ Schedule is defined in `cron-poller/railway.json` via `cronSchedule` (currently 
 | Variable         | Default                             | Description                                                            |
 | ---------------- | ----------------------------------- | --------------------------------------------------------------------- |
 | `DATABASE_URL`   | `postgresql://localhost:5432/rampr` | Postgres connection, warned about when unset. The cleanup fails loudly if unreachable. |
-| `RETENTION_DAYS` | `90`                                | Snapshots more than this many days plus one behind the latest release are deleted on each run, leaving a day of slack past the window. |
+| `RETENTION_DAYS` | `90`                                | Snapshots more than this many days plus one behind the latest release are deleted on each run, leaving a day of slack past the window. Each company keeps its newest older snapshot, the count it carries into the window, and its newest 14, so a board whose feed fails for months never reads as newly added. |
 
 Schedule is defined in `cron-cleanup/railway.json` via `cronSchedule` (currently `0 9 * * 0` — Sundays 09:00 UTC, after the release).

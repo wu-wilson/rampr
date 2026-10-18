@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 /**
  * The tail error handler, which echoes `err.message` only when the error is marked `isPublic`.
- * @param err - The error; a numeric `status` or `statusCode` sets the response code (default 500)
+ * @param err - The error; its integer `status` from 400 to 599 (or `statusCode` when `status` is absent) sets the response code, anything else 500
  * @param _req - Express request (unused but required by the 4-arg signature)
  * @param res - Express response, written with the resolved status and `{ error }` body
  * @param _next - Express next (unused but required by the 4-arg signature)

@@ -36,7 +36,7 @@ interface CompaniesStripProps {
 }
 
 /**
- * The companies strip: a caption over a slow marquee of every tracked company, the marquee hidden from screen readers.
+ * The companies strip: a caption over a slow marquee of every tracked company, the marquee hidden from screen readers and the whole strip left off paper.
  * @param props - The tracked companies and how many boards are tracked
  * @returns The strip section
  */
@@ -49,8 +49,8 @@ export const CompaniesStrip: React.FC<CompaniesStripProps> = ({ companies, compa
   ));
 
   return (
-    <section className="-mx-5 border-b border-line pb-8 pt-9 md:mx-0">
-      <p className="mb-5 px-5 text-center text-[13px] text-ink-3 md:px-0">
+    <section className="bleed-x border-b border-line pb-8 pt-9 md:mx-0 print:hidden">
+      <p className="mb-5 gutter-x text-center text-[13px] text-ink-3 md:px-0">
         Rampr counts the public job boards of these {formatCount(companyCount)} companies on Greenhouse, Lever, and Ashby.
       </p>
       <div className="strip overflow-hidden" aria-hidden="true">

@@ -1,6 +1,9 @@
 import { config } from './config';
 import { closePool, deleteOldSnapshots } from './db';
 
+/** How long (ms) the run waits after closing the pool before forcing its exit. */
+const EXIT_GRACE_MS = 5000;
+
 /** Prune `daily_snapshots` past the retention window and log the deleted count; exits 1 only on a database failure. */
 async function main(): Promise<void> {
   let exitCode = 0;
@@ -19,7 +22,10 @@ async function main(): Promise<void> {
     }
   }
 
+  // Exit once the logs have flushed, or after a grace period if a pooled socket left half-closed by a silent Postgres
+  // would otherwise keep the process alive.
   process.exitCode = exitCode;
+  setTimeout(() => process.exit(exitCode), EXIT_GRACE_MS).unref();
 }
 
 main().catch((err) => {

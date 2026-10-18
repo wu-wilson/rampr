@@ -10,7 +10,7 @@ import { boardRouter } from './routes/board';
 import { companyRouter } from './routes/company';
 import { marketRouter } from './routes/market';
 import { metaRouter } from './routes/meta';
-import { initDb } from './services/db';
+import { describeError, initDb } from './services/db';
 
 const app = express();
 
@@ -45,7 +45,7 @@ app.use(errorHandler);
 
 /** Log why the API could not start and exit non-zero. */
 function fail(err: unknown): void {
-  console.error('Failed to start rampr API:', err instanceof Error ? err.message : err);
+  console.error(`Failed to start rampr API: ${describeError(err)}`);
   process.exit(1);
 }
 

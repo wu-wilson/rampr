@@ -57,17 +57,28 @@ export function formatDelta(delta: number): string {
 }
 
 /**
+ * Say a change in words, as a screen reader should read its signed figure.
+ * @param delta - The signed change, or null while there is nothing to compare with
+ * @param span - The window it covers, e.g. `7 days`
+ * @returns e.g. `up 34 over 7 days`, `down 22 over 7 days`, `unchanged over 7 days`, or `no comparison over 7 days yet`
+ */
+export function formatSpokenChange(delta: number | null, span: string): string {
+  if (delta === null) return `no comparison over ${span} yet`;
+  if (delta === 0) return `unchanged over ${span}`;
+  return `${delta > 0 ? 'up' : 'down'} ${formatCount(Math.abs(delta))} over ${span}`;
+}
+
+/**
  * Format a change as a signed one-decimal percent of the value it started from.
  * @param delta - The signed change
  * @param base - The value it started from; a base at or below zero reads `0.0%`
- * @returns A signed one-decimal percent (e.g. `+1.4%`, `−0.3%`, `0.0%`)
+ * @returns A signed one-decimal percent (e.g. `+1.4%`, `−0.3%`), or an unsigned `0.0%` when it rounds to zero
  */
 export function formatSignedPercent(delta: number, base: number): string {
-  if (base <= 0) return '0.0%';
-  const pct = Math.abs((delta / base) * 100).toFixed(1);
-  if (delta > 0) return `+${pct}%`;
-  if (delta < 0) return `${MINUS}${pct}%`;
-  return '0.0%';
+  const pct = base > 0 ? Math.abs((delta / base) * 100).toFixed(1) : '0.0';
+  // A change too small to show reads as an unsigned zero, like one that held.
+  if (pct === '0.0') return '0.0%';
+  return `${delta > 0 ? '+' : MINUS}${pct}%`;
 }
 
 /**

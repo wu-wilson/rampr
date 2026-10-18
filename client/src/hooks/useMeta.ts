@@ -13,7 +13,7 @@ interface UseMetaResult {
 }
 
 /**
- * Read the shared `/api/meta` payload, loading it on first use and retrying a failed load on each navigation.
+ * Read the shared `/api/meta` payload, loading it on first use, then on each navigation refreshing a stale copy or retrying a failed load.
  * @returns The meta payload (null until resolved) plus loading/error state
  */
 export function useMeta(): UseMetaResult {

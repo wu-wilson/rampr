@@ -21,7 +21,7 @@ interface GatedPanelProps {
  * @returns The gated panel
  */
 export const GatedPanel: React.FC<GatedPanelProps> = ({ daysTracked, label, note, framed = true }) => (
-  <div className={`px-6 py-8 text-center ${framed ? 'border border-line' : ''}`}>
+  <div className={`px-6 py-8 text-center print:break-inside-avoid ${framed ? 'border border-line' : ''}`}>
     <div className="mx-auto flex max-w-[336px] gap-1" aria-hidden="true">
       {gatingCells(daysTracked).map((filled, index) => (
         <span key={index} className={`h-1.5 flex-1 ${filled ? 'bg-ink' : 'bg-line-2'}`} />

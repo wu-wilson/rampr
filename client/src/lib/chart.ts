@@ -5,14 +5,6 @@ import { isWeekend } from './series';
 
 import type { SeriesPoint } from './series';
 
-/** Plot insets in pixels. */
-interface ChartMargins {
-  top: number;
-  right: number;
-  bottom: number;
-  left: number;
-}
-
 /** One time-axis label, positioned by series index. */
 interface AxisTick {
   index: number;
@@ -56,6 +48,20 @@ interface BreadthGeometry {
   plotRight: number;
 }
 
+/** A Windows contrast theme (`forced-colors`) leaves SVG paint as drawn, so there a chart's marks take the theme's colours. */
+export const FORCED_COLORS = {
+  /** Ink strokes: the line, the crosshair, and the hovered point's ring. */
+  stroke: 'forced-colors:stroke-[color:CanvasText]',
+  /** Ink fills: the endpoint dot and the axis labels. */
+  fill: 'forced-colors:fill-[color:CanvasText]',
+  /** Paper fills: the hovered point's centre. */
+  paper: 'forced-colors:fill-[color:Canvas]',
+  /** Gridlines and the zero axis, faint. */
+  rule: 'forced-colors:stroke-[color:CanvasText] forced-colors:[stroke-opacity:0.35]',
+  /** Weekend columns, fainter. */
+  weekend: 'forced-colors:fill-[color:CanvasText] forced-colors:opacity-[0.15]',
+};
+
 /**
  * Wrap a colour token as `rgb(var(--token))` for an SVG `fill` or `stroke`, per the styling convention.
  * @param name - The custom property name, e.g. `--ink`
@@ -72,7 +78,7 @@ const NARROW_HEIGHT_SCALE = 0.72;
 
 /**
  * The line chart height to draw at a given width: the full height on desktop, a shorter one on phones.
- * @param width - Measured chart width in pixels (0 before the first measure)
+ * @param width - Chart width in pixels (0 before the first measure)
  * @param height - The height the chart asks for on desktop
  * @returns The height to draw
  */
@@ -86,6 +92,8 @@ const AXIS_LABEL_PX = 11.5;
 const CHAR_ADVANCE_EM = 0.55;
 /** Gap (px) between a value label's right edge and the plot. */
 export const Y_LABEL_GAP = 10;
+/** Plot insets (px). `left` is a floor that widens for the value labels, `right` is zero so the plot runs to the edge. */
+const MARGINS = { top: 14, right: 0, bottom: 24, left: 40 };
 /** Share of the value range added above and below the series so the line never touches the frame. */
 const Y_PAD_RATIO = 0.2;
 /** Grid lines the value axis aims for. */
@@ -140,7 +148,6 @@ function weekendBands(
  * @param points - The series, oldest first; must not be empty
  * @param width - Chart width in pixels
  * @param height - Chart height in pixels
- * @param margins - Plot insets; `left` is a floor, widened for the value labels
  * @param minPad - The least vertical padding, in series units, above and below the line
  * @returns The line geometry
  */
@@ -148,7 +155,6 @@ export function lineGeometry(
   points: SeriesPoint[],
   width: number,
   height: number,
-  margins: ChartMargins,
   minPad: number,
 ): LineGeometry {
   const values = points.map((point) => point.value);
@@ -158,10 +164,10 @@ export function lineGeometry(
   const yScale = scaleLinear().domain([Math.max(0, min - pad), max + pad]).nice(Y_TICK_COUNT);
   const yTicks = yScale.ticks(Y_TICK_COUNT);
   const widest = Math.max(0, ...yTicks.map((tick) => labelWidth(formatCount(tick), AXIS_LABEL_PX)));
-  const plotLeft = Math.max(margins.left, Y_LABEL_GAP + widest);
-  const plotRight = width - margins.right;
-  const plotTop = margins.top;
-  const plotBottom = height - margins.bottom;
+  const plotLeft = Math.max(MARGINS.left, Y_LABEL_GAP + widest);
+  const plotRight = width - MARGINS.right;
+  const plotTop = MARGINS.top;
+  const plotBottom = height - MARGINS.bottom;
   yScale.range([plotBottom, plotTop]);
 
   const last = points.length - 1;
@@ -191,22 +197,20 @@ export function lineGeometry(
  * @param points - Net breadth per release (rising minus falling), oldest first; must not be empty
  * @param width - Chart width in pixels
  * @param height - Chart height in pixels
- * @param margins - Plot insets; `left` is a floor, widened for the value labels
  * @returns The breadth geometry
  */
 export function breadthGeometry(
   points: SeriesPoint[],
   width: number,
   height: number,
-  margins: ChartMargins,
 ): BreadthGeometry {
   const extent = Math.max(10, Math.ceil(Math.max(...points.map((point) => Math.abs(point.value))) / 10) * 10);
   const yTicks = [-extent, 0, extent];
   const widest = labelWidth(formatDelta(extent), AXIS_LABEL_PX);
-  const plotLeft = Math.max(margins.left, Y_LABEL_GAP + widest);
-  const plotRight = width - margins.right;
-  const plotTop = margins.top;
-  const plotBottom = height - margins.bottom;
+  const plotLeft = Math.max(MARGINS.left, Y_LABEL_GAP + widest);
+  const plotRight = width - MARGINS.right;
+  const plotTop = MARGINS.top;
+  const plotBottom = height - MARGINS.bottom;
   const innerW = Math.max(0, plotRight - plotLeft);
   const band = innerW / points.length;
   const x = (index: number): number => plotLeft + index * band;

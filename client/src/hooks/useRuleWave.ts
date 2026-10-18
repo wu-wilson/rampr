@@ -13,12 +13,12 @@ import type { RefObject } from 'react';
  */
 export function useRuleWave<T extends HTMLElement>(ref: RefObject<T>, count: number): void {
   useEffect(() => {
-    if (count === 0 || prefersReducedMotion()) return;
+    if (count === 0) return;
 
     let timer = 0;
     const pass = (): void => {
       const overlays = ref.current?.querySelectorAll<HTMLElement>('[data-rule]');
-      if (overlays && !document.hidden) {
+      if (overlays && !document.hidden && !prefersReducedMotion()) {
         overlays.forEach((overlay, index) => {
           overlay.animate([{ opacity: 0 }, { opacity: 1, offset: 0.33 }, { opacity: 1, offset: 0.67 }, { opacity: 0 }], {
             duration: AMBIENT.wave,

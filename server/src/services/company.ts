@@ -11,11 +11,11 @@ interface CompanyProfile {
   name: string;
   /** Human sector label. */
   sectorLabel: string;
-  /** Global position by open-role count across all companies (1 = most open roles). */
+  /** Global position by open-role count across all companies (1 = most open roles, boards not yet read last). */
   rank: number;
   /** Companies tracked in all, the denominator for `rank`. */
   companyCount: number;
-  /** Position by open-role count within the company's sector (1 = most open roles in the sector). */
+  /** Position by open-role count within the company's sector (1 = most open roles in the sector, boards not yet read last). */
   sectorRank: number;
   /** Companies tracked in the same sector, the denominator for `sectorRank`. */
   sectorCompanyCount: number;
@@ -95,9 +95,28 @@ function toAtsSource(value: unknown): AtsSource {
   throw new Error(`Unknown ATS provider: ${String(value)}`);
 }
 
-/** Build a single work-mix slice as a share of the company's open roles. */
-function toWorkMixSlice(count: number, total: number): WorkMixSlice {
-  return { pct: total > 0 ? Math.round((count * 100) / total) : 0, count };
+/** The work-mix slices in display order. */
+const WORK_MIX_KEYS: Array<keyof WorkMix> = ['remote', 'hybrid', 'onsite', 'unknown'];
+
+/** Split the open roles into work-mix slices whose whole percents add to exactly 100, or are all 0 when none are open. */
+function toWorkMix(counts: Record<keyof WorkMix, number>): WorkMix {
+  const total = WORK_MIX_KEYS.reduce((sum, key) => sum + counts[key], 0);
+  const scaled = WORK_MIX_KEYS.map((key) => counts[key] * 100);
+  const pcts = scaled.map(() => 0);
+  if (total > 0) {
+    // Largest remainder: round every share down, then hand the leftover points to the shares that lost the most. The
+    // remainders are whole numbers, so equal shares tie exactly and the stable sort keeps them in display order.
+    scaled.forEach((value, i) => {
+      pcts[i] = Math.floor(value / total);
+    });
+    const leftover = 100 - pcts.reduce((sum, pct) => sum + pct, 0);
+    const byRemainder = scaled.map((_, i) => i).sort((a, b) => (scaled[b] % total) - (scaled[a] % total));
+    byRemainder.slice(0, leftover).forEach((i) => {
+      pcts[i] += 1;
+    });
+  }
+  const slice = (i: number): WorkMixSlice => ({ pct: pcts[i], count: counts[WORK_MIX_KEYS[i]] });
+  return { remote: slice(0), hybrid: slice(1), onsite: slice(2), unknown: slice(3) };
 }
 
 /**
@@ -106,9 +125,11 @@ function toWorkMixSlice(count: number, total: number): WorkMixSlice {
  * @returns The full response body, or `null` when no company has that slug (the route maps `null` to 404)
  */
 export async function getCompany(slug: string): Promise<CompanyResponse | null> {
+  // A board no release has read yet (no snapshot, nothing open) ranks after every counted one, as on the board.
   const baseResult = await query(
     `WITH open_counts AS (
-       SELECT c.id, c.name, COUNT(l.id) AS open_now
+       SELECT c.id, c.name, COUNT(l.id) AS open_now,
+              COUNT(l.id) > 0 OR EXISTS (SELECT 1 FROM daily_snapshots s WHERE s.company_id = c.id) AS counted
          FROM companies c
          LEFT JOIN listings l ON l.company_id = c.id
         GROUP BY c.id
@@ -116,8 +137,8 @@ export async function getCompany(slug: string): Promise<CompanyResponse | null> 
      ranked AS (
        SELECT oc.id,
               oc.open_now::int AS open_now,
-              (ROW_NUMBER() OVER (ORDER BY oc.open_now DESC, oc.name ASC, c.slug ASC))::int AS rank,
-              (ROW_NUMBER() OVER (PARTITION BY c.sector_slug ORDER BY oc.open_now DESC, oc.name ASC, c.slug ASC))::int AS sector_rank,
+              (ROW_NUMBER() OVER (ORDER BY oc.counted DESC, oc.open_now DESC, oc.name ASC, c.slug ASC))::int AS rank,
+              (ROW_NUMBER() OVER (PARTITION BY c.sector_slug ORDER BY oc.counted DESC, oc.open_now DESC, oc.name ASC, c.slug ASC))::int AS sector_rank,
               (COUNT(*) OVER (PARTITION BY c.sector_slug))::int AS sector_company_count,
               (SUM(oc.open_now) OVER (PARTITION BY c.sector_slug))::int AS sector_open
          FROM open_counts oc
@@ -230,12 +251,7 @@ export async function getCompany(slug: string): Promise<CompanyResponse | null> 
     breakdowns: {
       departments: departmentsResult.rows.map(toBreakdownEntry),
       locations: locationsResult.rows.map(toBreakdownEntry),
-      workMix: {
-        remote: toWorkMixSlice(remote, open),
-        hybrid: toWorkMixSlice(hybrid, open),
-        onsite: toWorkMixSlice(onsite, open),
-        unknown: toWorkMixSlice(unknown, open),
-      },
+      workMix: toWorkMix({ remote, hybrid, onsite, unknown }),
     },
     trajectory,
   };

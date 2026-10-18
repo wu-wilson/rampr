@@ -13,8 +13,7 @@ interface RailProps {
  */
 export const Rail: React.FC<RailProps> = ({ children, className }) => (
   <div
-    className={`mx-auto w-full max-w-rail pl-[max(20px,env(safe-area-inset-left))] pr-[max(20px,env(safe-area-inset-right))]
-      md:pl-[max(24px,env(safe-area-inset-left))] md:pr-[max(24px,env(safe-area-inset-right))] ${className ?? ''}`}
+    className={`gutter-x mx-auto w-full max-w-rail md:pl-[max(24px,env(safe-area-inset-left))] md:pr-[max(24px,env(safe-area-inset-right))] ${className ?? ''}`}
   >
     {children}
   </div>

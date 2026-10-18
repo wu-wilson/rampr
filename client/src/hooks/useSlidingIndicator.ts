@@ -9,10 +9,10 @@ export const INDICATOR_BASE_WIDTH = 60;
  * Measure the transform that slides a tab row's underline under its active tab.
  * @param containerRef - The row of tab buttons
  * @param active - The `data-tab` value of the active tab
- * @returns The indicator's `transform` value
+ * @returns The indicator's `transform` value, or null until the first measure, so the underline first appears in place rather than growing in
  */
-export function useSlidingIndicator<T extends HTMLElement>(containerRef: RefObject<T>, active: string): string {
-  const [transform, setTransform] = useState('scaleX(0)');
+export function useSlidingIndicator<T extends HTMLElement>(containerRef: RefObject<T>, active: string): string | null {
+  const [transform, setTransform] = useState<string | null>(null);
 
   useLayoutEffect(() => {
     const container = containerRef.current;

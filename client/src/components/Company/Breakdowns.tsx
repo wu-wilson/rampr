@@ -32,14 +32,14 @@ export const Breakdowns: React.FC<BreakdownsProps> = ({ breakdowns }) => {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-7 lg:-mx-6 lg:grid-cols-3 lg:gap-0">
-      <div className="lg:px-6">
+    <div className="grid grid-cols-1 gap-7 lg:-mx-6 lg:grid-cols-3 lg:gap-0 print:mx-0 print:block print:space-y-7">
+      <div className="lg:px-6 print:px-0">
         <BreakdownList title="By department" noun="departments" rows={relabel(breakdowns.departments)} />
       </div>
-      <div className="lg:border-l lg:border-line lg:px-6">
+      <div className="lg:border-l lg:border-line lg:px-6 print:border-l-0 print:px-0">
         <BreakdownList title="By location" noun="locations" rows={relabel(breakdowns.locations)} />
       </div>
-      <div className="lg:border-l lg:border-line lg:px-6">
+      <div className="lg:border-l lg:border-line lg:px-6 print:border-l-0 print:px-0">
         <BreakdownList title="Work arrangement" rows={arrangement} />
       </div>
     </div>

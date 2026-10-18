@@ -1,5 +1,7 @@
 import { parseIsoDate } from './format';
 
+import type { Trajectory } from '../types/company';
+
 /** One dated value on a daily series. */
 export interface SeriesPoint {
   /** ISO snapshot date (`YYYY-MM-DD`). */
@@ -36,6 +38,25 @@ export function seriesExtremes(points: SeriesPoint[]): SeriesExtremes {
     if (point.value <= low.value) low = point;
   }
   return { high, low };
+}
+
+/**
+ * Whether a company has releases from before the trend window, so its high and low are window figures rather than its whole series'.
+ * @param trajectory - The company's trajectory: its release count and the window's points
+ * @returns True when its record runs back past the window
+ */
+export function predatesWindow(trajectory: Trajectory): boolean {
+  // A gated trajectory carries no points, so its release count says nothing about the window.
+  return !trajectory.gated && trajectory.daysTracked > trajectory.points.length;
+}
+
+/**
+ * Whether a company is past the gate but no release inside the trend window has read its board, so its count is its last read's.
+ * @param trajectory - The company's trajectory
+ * @returns True when the window holds no point for a company past the gate
+ */
+export function unreadInWindow(trajectory: Trajectory): boolean {
+  return !trajectory.gated && trajectory.points.length === 0;
 }
 
 /**

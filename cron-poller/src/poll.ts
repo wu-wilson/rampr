@@ -1,3 +1,5 @@
+import { ZodError } from 'zod';
+
 import { adapters } from './adapters';
 import { delay } from './adapters/fetchJson';
 import { config } from './config';
@@ -50,6 +52,17 @@ interface CompanyOutcome {
   listingsSeen: number;
 }
 
+/** A one-line reason for a failure: a schema mismatch's first issue and count, or the message (its code or name when empty) followed by its cause. */
+function describeError(err: unknown): string {
+  if (err instanceof ZodError) {
+    const [issue] = err.issues;
+    return `${err.issues.length} schema issue(s), first at ${issue.path.join('.') || 'the root'}: ${issue.message}`;
+  }
+  if (!(err instanceof Error)) return String(err);
+  const message = err.message || ('code' in err ? String(err.code) : err.name);
+  return 'cause' in err && err.cause !== undefined ? `${message} (${describeError(err.cause)})` : message;
+}
+
 /** Fetch one company's feed and reconcile it against `listings`. */
 async function pollCompany(company: CompanyRow): Promise<CompanyOutcome> {
   const adapter = adapters[company.provider];
@@ -58,9 +71,8 @@ async function pollCompany(company: CompanyRow): Promise<CompanyOutcome> {
   try {
     listings = await adapter(company.atsId);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
     console.warn(
-      `Skipping ${company.name} (${company.provider}): feed fetch failed: ${message}`,
+      `Skipping ${company.name} (${company.provider}): feed fetch failed: ${describeError(err)}`,
     );
     return { polled: false, listingsSeen: 0 };
   }
@@ -91,8 +103,7 @@ export async function runPoll(): Promise<PollTotals> {
     } catch (err) {
       // A DB failure while reconciling one company is isolated and counted, not fatal.
       totals.errored += 1;
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(`Poll failed for ${company.name} (${company.provider}): ${message}`);
+      console.error(`Poll failed for ${company.name} (${company.provider}): ${describeError(err)}`);
     }
   });
 

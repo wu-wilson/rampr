@@ -47,7 +47,8 @@ export const TableControls: React.FC<TableControlsProps> = ({ sectors }) => {
     const handleKeyDown = (event: KeyboardEvent): void => {
       const target = event.target;
       const typing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
-      if (event.key === '/' && !typing) {
+      const modified = event.ctrlKey || event.metaKey || event.altKey;
+      if (event.key === '/' && !typing && !modified) {
         event.preventDefault();
         inputRef.current?.focus();
       }
@@ -57,7 +58,7 @@ export const TableControls: React.FC<TableControlsProps> = ({ sectors }) => {
   }, []);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
+    <div className="flex flex-wrap items-center gap-x-7 gap-y-3 print:hidden">
       <label className="inline-flex h-[34px] items-center gap-2 border-b border-line text-[13px] text-ink-2">
         <span>Sector</span>
         <select
@@ -88,7 +89,7 @@ export const TableControls: React.FC<TableControlsProps> = ({ sectors }) => {
           aria-label="Find a company"
           className="w-[170px] border-0 bg-transparent text-[13px] text-ink placeholder:text-ink-3"
         />
-        <kbd className="border border-line px-[5px] font-sans text-[11px] leading-4 text-ink-3 [@media(pointer:coarse)]:hidden">/</kbd>
+        <kbd className="border border-line px-[5px] font-sans text-[11px] leading-[16px] text-ink-3 [@media(pointer:coarse)]:hidden">/</kbd>
       </label>
     </div>
   );

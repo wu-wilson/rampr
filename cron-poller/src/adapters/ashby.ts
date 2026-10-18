@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
-import { cleanDepartment, inferRemoteType } from '../normalize';
+import { cleanText, inferRemoteType, mapWorkplaceType } from '../normalize';
 import { fetchJson } from './fetchJson';
 
-import type { NativeRemoteFlag } from '../normalize';
 import type { Adapter, NormalizedListing } from './types';
 
 /** Defensive schema for the Ashby job-board payload. */
@@ -14,13 +13,13 @@ const ashbySchema = z.object({
       department: z.string().nullish(),
       team: z.string().nullish(),
       location: z.string().nullish(),
-      isRemote: z.boolean().nullish(),
+      workplaceType: z.string().nullish(),
     }),
   ),
 });
 
 /**
- * Fetch and normalize an Ashby job board, reading `isRemote` as remote.
+ * Fetch and normalize an Ashby job board, preferring its native `workplaceType` for the work mix.
  * @param boardToken - The Ashby organization slug
  * @returns Normalized listings for the board
  */
@@ -30,13 +29,12 @@ export const ashbyAdapter: Adapter = async (boardToken: string): Promise<Normali
   const parsed = ashbySchema.parse(raw);
 
   return parsed.jobs.map((job) => {
-    const location = job.location ?? null;
-    const nativeFlag: NativeRemoteFlag = job.isRemote === true ? 'remote' : null;
+    const location = cleanText(job.location);
     return {
       externalId: job.id,
-      department: cleanDepartment(job.department) ?? cleanDepartment(job.team),
+      department: cleanText(job.department) ?? cleanText(job.team),
       location,
-      remoteType: inferRemoteType(nativeFlag, location),
+      remoteType: inferRemoteType(mapWorkplaceType(job.workplaceType), location),
     };
   });
 };

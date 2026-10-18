@@ -6,7 +6,7 @@ import { Emphasis } from '../common/Emphasis';
 import { formatCount, formatPercent, formatReleaseTimeUtc, formatSignedPercent } from '../../lib/format';
 import { changeVerb } from '../../lib/series';
 
-import { GATING_DAYS } from '../../constants/config';
+import { GATING_DAYS, SERIES_DAYS } from '../../constants/config';
 
 import type { MarketSummary } from '../../types/board';
 
@@ -21,7 +21,7 @@ const WINDOWS: Array<{ key: keyof MarketSummary['changes']; label: string; days:
   { key: 'day90', label: '90 days', days: 90 },
 ];
 
-/** The lead sentences beneath the figure: the seven-day move, then how many boards sit at a series high and how concentrated the postings are. */
+/** The lead sentences beneath the figure: the seven-day move, then how many boards sit at a series or 90-day high and how concentrated the postings are. */
 const LeadSentence: React.FC<LeadPanelProps> = ({ market }) => {
   const delta = market.changes.day7;
   if (delta === null) {
@@ -40,12 +40,15 @@ const LeadSentence: React.FC<LeadPanelProps> = ({ market }) => {
       </>
     );
   const high = market.atHigh90;
+  // Once the series runs back 90 days (a 90-day change exists), the high is a 90-day one rather than the whole series'.
+  const span = market.changes.day90 === null ? 'a series' : `a ${SERIES_DAYS}-day`;
   return (
     <>
       {move}{' '}
       {high !== null && (
         <>
-          <Emphasis>{formatCount(high)}</Emphasis> {high === 1 ? 'board is' : 'boards are'} at a series high, and the ten
+          <Emphasis>{formatCount(high)}</Emphasis> {high === 1 ? 'board is' : 'boards are'} at{' '}
+          <span className="whitespace-nowrap">{span} high</span>, and the ten
           largest hold <Emphasis>{formatPercent(market.topTenShare)}</Emphasis> of all postings.
         </>
       )}

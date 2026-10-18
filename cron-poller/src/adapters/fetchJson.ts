@@ -18,7 +18,7 @@ export function delay(ms: number): Promise<void> {
 /**
  * Fetch a public JSON endpoint with a User-Agent, a timeout, and exponential-backoff retries on any failure.
  * @param url - The absolute URL to fetch
- * @returns The parsed body as `unknown` for the caller to validate; rejects once the last retry fails
+ * @returns The parsed body, unvalidated, for the caller to check; rejects once the last retry fails
  */
 export async function fetchJson(url: string): Promise<unknown> {
   let lastError: unknown;

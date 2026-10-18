@@ -1,4 +1,4 @@
-/** Market-wide totals atop the Market screen. */
+/** The whole market at the latest release: its open count (the sector shares' denominator) and release date. */
 interface MarketTotals {
   totalOpen: number;
   /** MAX(snapshot_date) as an ISO date, or null before the first release (day zero). */

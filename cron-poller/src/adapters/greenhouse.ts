@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { cleanDepartment, inferRemoteType } from '../normalize';
+import { cleanText, inferRemoteType } from '../normalize';
 import { fetchJson } from './fetchJson';
 
 import type { Adapter, NormalizedListing } from './types';
@@ -24,7 +24,7 @@ function pickDepartment(
     return null;
   }
   for (const department of departments) {
-    const name = cleanDepartment(department.name);
+    const name = cleanText(department.name);
     if (name && name.toLowerCase() !== 'no department') {
       return name;
     }
@@ -47,7 +47,7 @@ export const greenhouseAdapter: Adapter = async (
   const parsed = greenhouseSchema.parse(raw);
 
   return parsed.jobs.map((job) => {
-    const location = job.location?.name ?? null;
+    const location = cleanText(job.location?.name);
     return {
       externalId: String(job.id),
       department: pickDepartment(job.departments),

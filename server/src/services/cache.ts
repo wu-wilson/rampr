@@ -1,4 +1,4 @@
-import { DatabaseUnavailableError } from './db';
+import { DatabaseUnavailableError, describeError } from './db';
 
 import { config } from '../config';
 
@@ -8,7 +8,7 @@ const MAX_ENTRIES = 500;
 const MAX_BYTES = 8 * 1024 * 1024;
 /** A body larger than this is sent but never stored. */
 const MAX_ENTRY_BYTES = 256 * 1024;
-/** How old a stored body may be and still stand in for a response while the database is unreachable. */
+/** How old a stored body may be and still stand in for a response while the database is unreachable or unresponsive. */
 const STALE_IF_ERROR_MS = 15 * 60 * 1000;
 /** How long a stored body stays fresh; zero turns the cache off. */
 const TTL_MS = config.cacheTtlSeconds * 1000;
@@ -89,9 +89,9 @@ function build(key: string, load: () => Promise<object | null>): Promise<Entry |
 
 /**
  * Serve a key's JSON from memory while it is fresh, otherwise build and store it.
- * @param key - Built from validated input only, so a request can never add an entry of its own choosing
+ * @param key - Built from validated input only, never the raw URL
  * @param load - Builds the response; resolving `null` (an unknown company) is passed through and never stored
- * @returns The body and its `Cache-Control`, or `null` when `load` found nothing; while the database is unreachable, a stored body under 15 minutes old, sent `no-store`
+ * @returns The body and its `Cache-Control`, or `null` when `load` found nothing; while the database is unreachable or unresponsive, a stored body under 15 minutes old, sent `no-store`
  */
 export function readThrough(key: string, load: () => Promise<object>): Promise<CachedJson>;
 export function readThrough(key: string, load: () => Promise<object | null>): Promise<CachedJson | null>;
@@ -116,7 +116,7 @@ export async function readThrough(key: string, load: () => Promise<object | null
     if (!(err instanceof DatabaseUnavailableError) || !stored) throw err;
     const age = Date.now() - stored.builtAt;
     if (age >= STALE_IF_ERROR_MS) throw err;
-    console.warn(`Database unavailable, serving ${key} from ${Math.floor(age / 1000)}s ago`);
+    console.warn(`Database unavailable (${describeError(err.cause)}), serving ${key} from ${Math.floor(age / 1000)}s ago`);
     return { body: stored.body, cacheControl: NO_STORE };
   }
 }

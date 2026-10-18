@@ -48,18 +48,22 @@
   /* Ink, strongest to faintest */
   --ink: 11 12 15; /* #0B0C0F  text, lines, dots, links */
   --ink-2: 95 102 114; /* #5F6672  secondary text */
-  --ink-3: 154 160 170; /* #9AA0AA  captions, axis labels, source lines */
+  --ink-3: 154 160 170; /* #9AA0AA  column and fact labels, axis labels, source lines */
 
   /* Hairlines */
   --line: 231 233 236; /* #E7E9EC  table rules, panel borders, gridlines */
-  --line-2: 240 241 243; /* #F0F1F3  row dividers, the ledger rules at rest */
-  --line-3: 201 204 209; /* #C9CCD1  the zero axis, a bar that did not move, the stamp separator */
+  --line-2: 240 241 243; /* #F0F1F3  row dividers, the ledger rules at rest, the gated panel's empty cells */
+  --line-3: 201 204 209; /* #C9CCD1  the zero axis, a bar that did not move, the stamp separator, the search field's hover underline */
   --wave: 188 192 199; /* #BCC0C7  a ledger rule at the crest of the wave */
 
   /* Change figures (the sign carries the direction, colour reinforces) */
   --up: 14 122 85; /* #0E7A55  rose */
   --down: 196 61 47; /* #C43D2F  fell */
   --flat: 154 160 170; /* #9AA0AA  held */
+
+  /* The phone gutter: 20px, or the side's safe-area inset when larger (a notched phone held sideways). */
+  --gutter-left: max(20px, env(safe-area-inset-left));
+  --gutter-right: max(20px, env(safe-area-inset-right));
 }
 
 @layer base {
@@ -100,17 +104,18 @@
   }
 
   /* A section that rises 10px as it enters the viewport. Applied only to sections that start
-     below the fold, so the first frame is always complete. */
+     below the fold, so the first frame is always complete. The transition sits on the entering
+     state, so a section hides at once and only its rise animates. */
   .reveal {
     opacity: 0;
     transform: translateY(10px);
-    transition:
-      opacity 500ms cubic-bezier(0.25, 1, 0.5, 1),
-      transform 500ms cubic-bezier(0.25, 1, 0.5, 1);
   }
   .reveal.is-in {
     opacity: 1;
     transform: none;
+    transition:
+      opacity 500ms cubic-bezier(0.25, 1, 0.5, 1),
+      transform 500ms cubic-bezier(0.25, 1, 0.5, 1);
   }
 
   /* The companies strip: the track holds the list twice and slides one list-width, forever.
@@ -139,12 +144,45 @@
     background-size: 4px 4px;
     background-repeat: no-repeat;
   }
+  /* Forced colors (Windows High Contrast) drop the chevron's gradient, so the native control returns. */
+  @media (forced-colors: active) {
+    .select-plain {
+      appearance: auto;
+      -webkit-appearance: auto;
+    }
+  }
+}
+
+@layer utilities {
+  /* Below md a ruled block runs to the screen's edges: pulled out past the gutter, with its text set back by the same. */
+  .bleed-x {
+    margin-left: calc(-1 * var(--gutter-left));
+    margin-right: calc(-1 * var(--gutter-right));
+  }
+  .gutter-x {
+    padding-left: var(--gutter-left);
+    padding-right: var(--gutter-right);
+  }
 }
 
 @keyframes rampr-strip {
   to {
     /* Half the track plus half a gap: -50% alone stops half a gap short and the loop jumps. */
-    transform: translateX(calc(-50% - 1.25rem));
+    transform: translateX(calc(-50% - 20px));
+  }
+}
+
+@media print {
+  /* Print the bars, gated cells, and stamp separator drawn as backgrounds even with background graphics off. */
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* A printed page never scrolls, so every section shows whether or not it has risen into view. */
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }
 
