@@ -83,7 +83,7 @@ INSERT INTO companies (slug, name, sector_slug, ats_provider, ats_id, careers_ur
   ('ro',              'Ro',              'health',       'lever',      'ro',           'https://jobs.lever.co/ro'),
   ('maven-clinic',    'Maven Clinic',    'health',       'greenhouse', 'mavenclinic',  'https://boards.greenhouse.io/mavenclinic'),
   ('cedar',           'Cedar',           'health',       'greenhouse', 'careportalinc', 'https://boards.greenhouse.io/careportalinc'),
-  ('shield-ai',       'Shield AI',       'defense',      'lever',      'shieldai',     'https://jobs.lever.co/shieldai'),
+  ('shield-ai',       'Shield AI',       'defense',      'ashby',      'shield',       'https://jobs.ashbyhq.com/shield'),
   ('palantir',        'Palantir',        'defense',      'lever',      'palantir',     'https://jobs.lever.co/palantir'),
   ('saronic',         'Saronic',         'defense',      'ashby',      'saronic',      'https://jobs.ashbyhq.com/saronic'),
   ('skydio',          'Skydio',          'defense',      'ashby',      'skydio',       'https://jobs.ashbyhq.com/skydio'),
