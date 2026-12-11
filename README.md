@@ -130,7 +130,7 @@ Every variable the server and client read in development ships with a working de
 | `REQUEST_TIMEOUT_MS` | `30000`                             | Per-request timeout for outbound feed fetches, in milliseconds; the largest Greenhouse boards run to several megabytes. |
 | `USER_AGENT`         | `rampr (+https://github.com/wu-wilson/rampr)` | Identifies the poller to ATS endpoints; production sets `rampr (+https://rampr.dev)`. |
 
-Schedule is defined in `cron-poller/railway.json` via `cronSchedule` (currently `0 8 * * *` — daily 08:00 UTC).
+Schedule is defined in `.railway/railway.ts` via `cronSchedule` (currently `0 8 * * *` — daily 08:00 UTC).
 
 #### Cron Cleanup (`cron-cleanup/`)
 
@@ -139,4 +139,4 @@ Schedule is defined in `cron-poller/railway.json` via `cronSchedule` (currently 
 | `DATABASE_URL`   | `postgresql://localhost:5432/rampr` | Postgres connection, warned about when unset. The cleanup fails loudly if unreachable. |
 | `RETENTION_DAYS` | `90`                                | Snapshots more than this many days plus one behind the latest release are deleted on each run, leaving a day of slack past the window. Each company keeps its newest older snapshot, the count it carries into the window, and its newest 14, so a board whose feed fails for months never reads as newly added. |
 
-Schedule is defined in `cron-cleanup/railway.json` via `cronSchedule` (currently `0 9 * * 0` — Sundays 09:00 UTC, after the release).
+Schedule is defined in `.railway/railway.ts` via `cronSchedule` (currently `0 9 * * 0` — Sundays 09:00 UTC, after the release).
