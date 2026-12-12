@@ -8,7 +8,7 @@ export default defineRailway(() => {
     volume: { allowOnlineResize: true, region: "sfo", sizeMB: 50000 },
   });
   db.deploy = { multiRegionConfig: { sfo: { numReplicas: 1 } } };
-  db.networking = { privateNetworkEndpoint: "postgres", tcpProxies: { "5432": {} } };
+  db.networking = { privateNetworkEndpoint: "postgres", tcpProxies: { "5432": null } };
 
   const web = (name: string, domain: string) =>
     service(name, {
