@@ -9,7 +9,11 @@ import type { RefObject } from 'react';
 /** Delay (ms) before an entering row starts to fade in, so it lands after its neighbours move. */
 const ENTER_DELAY = 100;
 
-/** How far (px) a running animation currently draws an element from its layout position. */
+/**
+ * How far a running animation currently draws an element from its layout position.
+ * @param element - A row that may be sliding
+ * @returns The vertical offset (px), 0 when it is drawn in place
+ */
 function drawnOffset(element: HTMLElement): number {
   const { transform } = getComputedStyle(element);
   return transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;

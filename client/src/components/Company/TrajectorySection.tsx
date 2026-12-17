@@ -70,7 +70,7 @@ export const TrajectorySection: React.FC<TrajectorySectionProps> = ({ name, traj
   return (
     <div className="print:break-inside-avoid">
       <Caption title="Open postings, daily">
-        {!trajectory.gated && <RangeTabs tabs={tabs} value={range} onChange={setRange} ariaLabel="Chart range" />}
+        {!trajectory.gated && <RangeTabs tabs={tabs} value={range} onChange={setRange} />}
       </Caption>
       {trajectory.gated ? (
         <GatedPanel daysTracked={trajectory.daysTracked} label="The trend" note="Every count is already live." />

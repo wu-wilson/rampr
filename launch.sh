@@ -1,24 +1,14 @@
 #!/usr/bin/env bash
 # Launches both the rampr server and client for local development.
 #
-# The crons are NOT started here — they're scheduled jobs (Railway daily poll +
-# weekly cleanup). Run a one-off locally from its package:
+# The crons aren't started here. Run one by hand from its package:
 #   npm install && npm run build && npm start
 
 set -e
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-shutdown() {
-  echo ""
-  echo "Shutting down..."
-  kill $SERVER_PID $CLIENT_PID 2>/dev/null
-  wait $SERVER_PID $CLIENT_PID 2>/dev/null
-  echo "Done."
-}
-trap shutdown EXIT INT TERM
-
-# Install dependencies if needed (client + server only — the crons are launched separately)
+# Install dependencies if needed, for the client and server only, since the crons run separately.
 if [ ! -d "$ROOT_DIR/server/node_modules" ]; then
   echo "Installing server dependencies..."
   (cd "$ROOT_DIR/server" && npm install)
@@ -28,15 +18,21 @@ if [ ! -d "$ROOT_DIR/client/node_modules" ]; then
   (cd "$ROOT_DIR/client" && npm install)
 fi
 
-# Optionally apply the schema if a database is reachable (safe to re-run).
-if [ -n "$DATABASE_URL" ] && command -v psql >/dev/null 2>&1; then
-  echo "Applying schema.sql to $DATABASE_URL..."
-  psql "$DATABASE_URL" -f "$ROOT_DIR/schema.sql" >/dev/null 2>&1 || echo "Skipping schema (database unreachable)."
-fi
+# Stops both dev servers, once, on Ctrl-C, a kill, or exit. Each starts through exec, so its PID is npm's own and npm
+# passes the signal on to the server.
+shutdown() {
+  trap - EXIT INT TERM
+  echo ""
+  echo "Shutting down..."
+  kill $SERVER_PID $CLIENT_PID 2>/dev/null || true
+  wait $SERVER_PID $CLIENT_PID 2>/dev/null || true
+  echo "Done."
+}
+trap shutdown EXIT INT TERM
 
 # Start server first
 echo "Starting API server on port ${PORT:-3001}..."
-(cd "$ROOT_DIR/server" && npm run dev) &
+(cd "$ROOT_DIR/server" && exec npm run dev) &
 SERVER_PID=$!
 
 # Brief pause to let the server start
@@ -44,7 +40,7 @@ sleep 1
 
 # Start client
 echo "Starting client on http://localhost:5173..."
-(cd "$ROOT_DIR/client" && npm run dev) &
+(cd "$ROOT_DIR/client" && exec npm run dev) &
 CLIENT_PID=$!
 
 wait

@@ -8,7 +8,11 @@ import type { BreakdownRow } from './BreakdownList';
 /** Postings with no department or location come back as `Unknown`; the page says "Not stated". */
 const NOT_STATED = 'Not stated';
 
-/** Rename the server's `Unknown` bucket for the page. */
+/**
+ * Rename the server's `Unknown` bucket for the page.
+ * @param entries - A department or location breakdown
+ * @returns The rows, with `Unknown` read as `Not stated`
+ */
 function relabel(entries: BreakdownEntry[]): BreakdownRow[] {
   return entries.map((entry) => ({ name: entry.name === 'Unknown' ? NOT_STATED : entry.name, count: entry.count }));
 }

@@ -13,11 +13,8 @@ export const GITHUB_URL = 'https://github.com/wu-wilson/rampr';
 /** Releases a trend surface needs before it unlocks (keep in sync with the server's and the cleanup's `GATING_DAYS`). */
 export const GATING_DAYS = 14;
 
-/** Hour (UTC) of the daily release, as the poller schedules it. */
+/** Hour (UTC) of the daily release. */
 export const RELEASE_HOUR_UTC = 8;
-
-/** Companies requested from `/api/board` in one page; must stay within the server's cap and above the seeded count. */
-export const BOARD_LIMIT = 250;
 
 /** How long (ms) a load runs before its loading text appears, so a fast load never flashes it. */
 export const LOADING_DELAY_MS = 500;

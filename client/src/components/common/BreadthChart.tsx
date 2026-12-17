@@ -12,6 +12,8 @@ import { PRINT_CHART_WIDTH } from '../../constants/config';
 
 import type { BreadthPoint } from '../../types/market';
 
+/** Chart height (px) at every width, while the width follows the container on screen. */
+const HEIGHT = 150;
 /** Each column's bar starts this share of the column in and spans this share of it. */
 const BAR_INSET = 0.22;
 const BAR_SHARE = 0.56;
@@ -19,18 +21,16 @@ const BAR_SHARE = 0.56;
 interface BreadthChartProps {
   /** Breadth per release (boards rising and falling), oldest first; must not be empty. */
   points: BreadthPoint[];
-  /** Chart height in pixels at every width; the width follows the container on screen. */
-  height: number;
   /** Accessible one-line summary of the series. */
   ariaLabel: string;
 }
 
 /**
  * The breadth chart: one bar per release for boards rising minus falling, with a pointer-following readout.
- * @param props - The breadth series, plot height, and an accessible summary
+ * @param props - The breadth series and an accessible summary
  * @returns The chart, sized to its container, or drawn at `PRINT_CHART_WIDTH` and fitted to it while printing
  */
-export const BreadthChart: React.FC<BreadthChartProps> = ({ points, height, ariaLabel }) => {
+export const BreadthChart: React.FC<BreadthChartProps> = ({ points, ariaLabel }) => {
   const [ref, { width: measured }] = useElementSize<HTMLDivElement>();
   const printing = usePrinting();
   const width = printing ? PRINT_CHART_WIDTH : measured;
@@ -44,8 +44,8 @@ export const BreadthChart: React.FC<BreadthChartProps> = ({ points, height, aria
   const net = useMemo(() => points.map((point) => ({ date: point.date, value: point.rising - point.falling })), [points]);
   const geometry = useMemo(() => {
     if (width <= 0 || net.length === 0) return null;
-    return breadthGeometry(net, width, height);
-  }, [net, width, height]);
+    return breadthGeometry(net, width, HEIGHT);
+  }, [net, width]);
 
   const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>): void => {
     if (!geometry || !svgRef.current) return;
@@ -58,13 +58,13 @@ export const BreadthChart: React.FC<BreadthChartProps> = ({ points, height, aria
   const activePoint = points[active];
 
   return (
-    <div ref={ref} className="relative w-full [contain:inline-size] print:!h-auto" style={{ height }}>
+    <div ref={ref} className="relative w-full [contain:inline-size] print:!h-auto" style={{ height: HEIGHT }}>
       {geometry && (
         <svg
           ref={svgRef}
           width={width}
-          height={height}
-          viewBox={`0 0 ${width} ${height}`}
+          height={HEIGHT}
+          viewBox={`0 0 ${width} ${HEIGHT}`}
           role="img"
           aria-label={ariaLabel}
           className="block touch-pan-y touch-pinch-zoom overflow-visible print:h-auto print:w-full"
@@ -89,7 +89,7 @@ export const BreadthChart: React.FC<BreadthChartProps> = ({ points, height, aria
             return <rect key={point.date} x={geometry.x(index) + geometry.band * BAR_INSET} y={top} width={geometry.band * BAR_SHARE} height={barHeight} fill={token(colour)} />;
           })}
           {geometry.xTicks.map((tick) => (
-            <text key={tick.index} x={geometry.x(tick.index) + geometry.band / 2} y={height - 6} textAnchor={tick.anchor} fill={token('--ink-3')} className={`text-[11.5px] ${FORCED_COLORS.fill}`}>
+            <text key={tick.index} x={geometry.x(tick.index) + geometry.band / 2} y={HEIGHT - 6} textAnchor={tick.anchor} fill={token('--ink-3')} className={`text-[11.5px] ${FORCED_COLORS.fill}`}>
               {tick.label}
             </text>
           ))}

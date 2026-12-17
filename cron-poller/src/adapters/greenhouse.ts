@@ -16,7 +16,11 @@ const greenhouseSchema = z.object({
   ),
 });
 
-/** Pick the first meaningful department name from a job's inline `departments[]`, skipping Greenhouse's "No Department" placeholder and empty/whitespace names. */
+/**
+ * Pick the first meaningful department name from a job's inline `departments[]`, skipping Greenhouse's "No Department" placeholder and empty/whitespace names.
+ * @param departments - The job's departments, absent on some boards
+ * @returns The cleaned name, or `null` when none is meaningful
+ */
 function pickDepartment(
   departments: z.infer<typeof greenhouseSchema>['jobs'][number]['departments'],
 ): string | null {

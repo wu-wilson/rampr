@@ -8,10 +8,10 @@ paths:
 ## Routes
 
 - One route handler per file under `server/src/routes/` (`board.ts`, `company.ts`, `market.ts`, `meta.ts`), each mounted under `/api`.
-- Validate every input with Zod before business logic — the `limit` query param on `/api/board` and the `:slug` on company detail.
+- Validate every input with Zod before business logic. The API's one input is the `:slug` on company detail.
 - SQL/business logic in `server/src/services/` (`db.ts` owns the pool + query helpers), not in handlers.
 - A route whose figures come from more than one query runs its service inside `withSnapshot` (`db.ts`), one read-only repeatable-read transaction, so a poll committing mid-request can't make a headline disagree with its breakdowns.
-- Every route reads through `readThrough` (`services/cache.ts`), keyed on its validated input (`meta`, `market`, `board:<limit>`, `company:<slug>`), never the raw URL, and an unknown company is never stored, so only valid board limits and real companies take entries.
+- Every route reads through `readThrough` (`services/cache.ts`) under a fixed key (`board`, `market`, `meta`) or `company:<slug>` from the validated slug, never the raw URL, and an unknown company is never stored, so only real companies take entries.
 - Single tail error-handling middleware in `middleware/errorHandler.ts`.
 
 ## Caching
@@ -22,7 +22,7 @@ paths:
 
 ## API semantics
 
-- `/api/board` reads `listings` (live open set) joined to `companies`; open now = `COUNT(listings)`, never the latest snapshot. Returns `{ market, companies, updatedAt }`, the companies ranked by open count with any board no release has read yet last and `counted: false` (the client requests one page of `limit=250` and sorts locally, so `MAX_LIMIT` must stay above the seeded company count). `delta7d` is the change from the snapshot on or before 7 days before the latest release, `null` when gated; `delta30d` is the same at 30 days, and is also `null` until the company has a snapshot that far back. The market lead carries `changes` over 1/7/30/90 days, the `changeBases` they're measured from, and `atHigh90`, all gated globally, and `topTenShare`, live from day one. Market and sector changes sum only over companies whose own change is live.
+- `/api/board` reads `listings` (live open set) joined to `companies`; open now = `COUNT(listings)`, never the latest snapshot. Returns `{ market, companies, updatedAt }`, every company ranked by open count with any board no release has read yet last and `counted: false`, for the client to sort and filter locally. `delta7d` is the change from the snapshot on or before 7 days before the latest release, `null` when gated; `delta30d` is the same at 30 days, and is also `null` until the company has a snapshot that far back. The market lead carries `changes` over 1/7/30/90 days, the `changeBases` they're measured from, and `atHigh90`, all gated globally, and `topTenShare`, live from day one. Market and sector changes sum only over companies whose own change is live.
 - `/api/companies/:slug` and `/api/market` are read-only aggregates over `listings` + `daily_snapshots`; `/api/meta` returns the release stamp (`releaseNumber` = days from `MIN(tracked_since)` to `updatedAt`, plus one) and the curated-list facts the Method page cites. `updatedAt` = `MAX(snapshot_date)` as an ISO date, or `null` before the first poll (client shows day-zero).
 - New figures are additive fields on the four existing endpoints, derived at query time from the four tables. Never add a column, table, or view for a number that a query can produce.
 - **Gating** mirrors `GATING_DAYS = 14` (keep the constant in sync with the client's and the cleanup's). Trend fields (trajectory, market index, breadth, movers) return empty `points` / `null` deltas with `gated: true` on the trajectory, index, and movers; snapshot fields (open, breakdowns, sector totals) are never gated.
@@ -39,7 +39,7 @@ paths:
 
 - Parameterized SQL queries (`$1`, `$2`) — never string-concatenate input.
 - The `pg` pool (`max: 10`), release in `finally` blocks. A 10s `statement_timeout` ends slow queries on the server (a 503, and inside a snapshot the connection is rolled back and kept), and a 15s client-side `query_timeout` ends one a silent Postgres never answers.
-- Graceful degradation: if Postgres is unreachable, every read endpoint returns **503** rather than throwing an opaque 500, unless a recent cached copy can stand in. The 503 keeps the underlying error as its `cause`, logged and never sent. Railway's health check hits `/`, which needs no database.
+- Graceful degradation: if Postgres is unreachable, every read endpoint returns **503** rather than throwing an opaque 500, unless a recent cached copy can stand in. The 503 keeps the underlying error as its `cause`, logged and never sent. The health check at `/` needs no database.
 - All date math is **UTC**: the poller's "today" becomes the snapshot date, and reads and retention count back from `MAX(snapshot_date)`.
 
 ## Environment

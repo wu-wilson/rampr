@@ -15,7 +15,11 @@ interface FactProps {
   small?: string;
 }
 
-/** One cell of the facts row: a label over a value with an optional small qualifier, the value at the cell's foot so a row's figures align. */
+/**
+ * One cell of the facts row: a label over a value with an optional small qualifier, the value at the cell's foot so a row's figures align.
+ * @param props - The label, the value, and its qualifier
+ * @returns The cell
+ */
 const Fact: React.FC<FactProps> = ({ label, value, small }) => (
   <div className="flex flex-col py-3.5 pl-5 pr-4 last:col-span-full md:last:col-span-1 md:pl-0 print:last:col-span-1">
     <dt className="text-[12.5px] font-medium text-ink-3">{label}</dt>

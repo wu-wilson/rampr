@@ -16,21 +16,19 @@ interface RangeTabsProps {
   /** Key of the active tab. */
   value: string;
   onChange: (key: string) => void;
-  /** Accessible name for the group. */
-  ariaLabel: string;
 }
 
 /**
- * A row of text tabs on a hairline with one underline that slides to the active tab.
- * @param props - The tabs, the active key, its change handler, and the group's accessible name
+ * A chart's range tabs: text on a hairline, with one underline that slides to the active tab.
+ * @param props - The tabs, the active key, and its change handler
  * @returns The tab row
  */
-export const RangeTabs: React.FC<RangeTabsProps> = ({ tabs, value, onChange, ariaLabel }) => {
+export const RangeTabs: React.FC<RangeTabsProps> = ({ tabs, value, onChange }) => {
   const ref = useRef<HTMLDivElement>(null);
   const transform = useSlidingIndicator(ref, value);
 
   return (
-    <div ref={ref} role="group" aria-label={ariaLabel} className="relative inline-flex h-[34px] gap-[22px] border-b border-line print:hidden">
+    <div ref={ref} role="group" aria-label="Chart range" className="relative inline-flex h-[34px] gap-[22px] border-b border-line print:hidden">
       {tabs.map((tab) => {
         const active = tab.key === value;
         return (

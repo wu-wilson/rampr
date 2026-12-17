@@ -1,6 +1,10 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
 
-/** Reference a channel-based CSS custom property so Tailwind opacity modifiers resolve. */
+/**
+ * Reference a channel-based CSS custom property so Tailwind opacity modifiers resolve.
+ * @param name - The custom property, e.g. `--ink`
+ * @returns The colour for Tailwind's theme
+ */
 const ch = (name) => `rgb(var(${name}) / <alpha-value>)`;
 
 /** Tailwind's spacing scale in px, like the type, so a larger browser font size can't stretch the gaps around fixed-size text. */

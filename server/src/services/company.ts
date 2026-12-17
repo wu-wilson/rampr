@@ -84,12 +84,20 @@ interface CompanyResponse {
   trajectory: Trajectory;
 }
 
-/** Map a raw `GROUP BY` breakdown row to a `BreakdownEntry`. */
+/**
+ * Map a raw `GROUP BY` breakdown row to a `BreakdownEntry`.
+ * @param row - One department or location group
+ * @returns Its name and count
+ */
 function toBreakdownEntry(row: Record<string, unknown>): BreakdownEntry {
   return { name: String(row.name), count: Number(row.count) };
 }
 
-/** Narrow the `ats_provider` column to an `AtsSource`; its check constraint allows nothing else, so any other value throws. */
+/**
+ * Narrow the `ats_provider` column to an `AtsSource`; its check constraint allows nothing else, so any other value throws.
+ * @param value - The raw column value
+ * @returns The provider
+ */
 function toAtsSource(value: unknown): AtsSource {
   if (value === 'greenhouse' || value === 'lever' || value === 'ashby') return value;
   throw new Error(`Unknown ATS provider: ${String(value)}`);
@@ -98,7 +106,11 @@ function toAtsSource(value: unknown): AtsSource {
 /** The work-mix slices in display order. */
 const WORK_MIX_KEYS: Array<keyof WorkMix> = ['remote', 'hybrid', 'onsite', 'unknown'];
 
-/** Split the open roles into work-mix slices whose whole percents add to exactly 100, or are all 0 when none are open. */
+/**
+ * Split the open roles into work-mix slices whose whole percents add to exactly 100, or are all 0 when none are open.
+ * @param counts - Open roles by work arrangement
+ * @returns Each slice's count and integer percent
+ */
 function toWorkMix(counts: Record<keyof WorkMix, number>): WorkMix {
   const total = WORK_MIX_KEYS.reduce((sum, key) => sum + counts[key], 0);
   const scaled = WORK_MIX_KEYS.map((key) => counts[key] * 100);
@@ -128,8 +140,8 @@ export async function getCompany(slug: string): Promise<CompanyResponse | null> 
   // A board no release has read yet (no snapshot, nothing open) ranks after every counted one, as on the board.
   const baseResult = await query(
     `WITH open_counts AS (
-       SELECT c.id, c.name, COUNT(l.id) AS open_now,
-              COUNT(l.id) > 0 OR EXISTS (SELECT 1 FROM daily_snapshots s WHERE s.company_id = c.id) AS counted
+       SELECT c.id, c.name, COUNT(l.external_id) AS open_now,
+              COUNT(l.external_id) > 0 OR EXISTS (SELECT 1 FROM daily_snapshots s WHERE s.company_id = c.id) AS counted
          FROM companies c
          LEFT JOIN listings l ON l.company_id = c.id
         GROUP BY c.id

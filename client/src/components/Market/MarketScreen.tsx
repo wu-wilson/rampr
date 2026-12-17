@@ -20,10 +20,9 @@ import { formatCount, formatDate, formatReleaseTimeLocal, formatReleaseTimeUtc, 
 
 import { NARROW_BREADTH_RELEASES, PHONE_QUERY } from '../../constants/config';
 
-/** Plot heights (px) and the least vertical padding, in postings, around the full series. */
+/** The full series' plot height (px) and the least vertical padding, in postings, around its line. */
 const INDEX_HEIGHT = 320;
 const INDEX_MIN_PAD = 200;
-const BREADTH_HEIGHT = 150;
 
 /**
  * The Market screen: the full series, breadth, sector table, and movers, or a loading, error, or day-zero state.
@@ -86,7 +85,6 @@ export const MarketScreen: React.FC = () => {
           <>
             <BreadthChart
               points={breadth}
-              height={BREADTH_HEIGHT}
               ariaLabel={`Boards that added postings minus boards that removed them, for each of the last ${breadth.length} releases.`}
             />
             <p className="mt-2 text-[12.5px] text-ink-3">

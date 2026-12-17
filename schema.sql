@@ -1,5 +1,5 @@
 -- rampr — canonical Postgres schema + sector/company seed.
--- Run once locally (psql rampr -f schema.sql) and once against Railway Postgres.
+-- Run once against a local database: psql rampr -f schema.sql
 -- Four tables, no views: the live open count and breakdowns are derived from listings at query time.
 
 -- Sector lookup: display label + ordering, and the FK target for companies.
@@ -24,7 +24,6 @@ CREATE TABLE companies (
 
 -- Currently-open roles only (poller upserts present, deletes departed); source of open counts + breakdowns.
 CREATE TABLE listings (
-  id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   company_id   integer NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
   external_id  text NOT NULL,                -- stable ID from the ATS (upsert key)
   department   text,
@@ -32,7 +31,7 @@ CREATE TABLE listings (
   remote_type  text NOT NULL DEFAULT 'unknown'
                  CHECK (remote_type IN ('remote', 'hybrid', 'onsite', 'unknown')),
   -- Leads with company_id, so it also serves the counts and breakdowns that filter or join listings by company.
-  CONSTRAINT listings_company_external_key UNIQUE (company_id, external_id)
+  PRIMARY KEY (company_id, external_id)
 );
 
 -- Forward-only time series: one open-count row per company per day; composite PK keeps the write idempotent.
@@ -58,7 +57,7 @@ INSERT INTO sectors (slug, label, sort_order) VALUES
   ('other',        'Other',        9)
 ON CONFLICT (slug) DO NOTHING;
 
--- Company seed (listings/snapshots come from polling). Tokens drift as companies change ATS; the seed-audit skill re-checks them.
+-- Company seed (listings/snapshots come from polling). Tokens drift as companies change ATS.
 INSERT INTO companies (slug, name, sector_slug, ats_provider, ats_id, careers_url) VALUES
   ('databricks',      'Databricks',      'data-ai',      'greenhouse', 'databricks',   'https://boards.greenhouse.io/databricks'),
   ('openai',          'OpenAI',          'data-ai',      'ashby',      'openai',       'https://jobs.ashbyhq.com/openai'),

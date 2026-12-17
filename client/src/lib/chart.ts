@@ -99,19 +99,33 @@ const Y_PAD_RATIO = 0.2;
 /** Grid lines the value axis aims for. */
 const Y_TICK_COUNT = 4;
 
-/** Estimated pixel width of a label at a font size, over-estimated slightly so nothing clips. */
+/**
+ * Estimate a label's width at a font size, over-estimated slightly so nothing clips.
+ * @param label - The label text
+ * @param sizePx - The font size (px)
+ * @returns The width (px)
+ */
 function labelWidth(label: string, sizePx: number): number {
   return Math.ceil(label.length * sizePx * CHAR_ADVANCE_EM) + 2;
 }
 
-/** How many time-axis labels (3 to 5) fit a plot of the given inner width. */
+/**
+ * How many time-axis labels fit a plot.
+ * @param width - The plot's inner width (px)
+ * @returns 3 to 5
+ */
 function tickCountFor(width: number): number {
   if (width < 380) return 3;
   if (width < 640) return 4;
   return 5;
 }
 
-/** Evenly spaced time-axis ticks by index, first and last included, with edge anchors turned inward. */
+/**
+ * Evenly spaced time-axis ticks by index, first and last included, with edge anchors turned inward.
+ * @param dates - The series' ISO dates, oldest first
+ * @param width - The plot's inner width (px)
+ * @returns The ticks, none for an empty series
+ */
 function timeTicks(dates: string[], width: number): AxisTick[] {
   const last = dates.length - 1;
   if (last < 0) return [];
@@ -119,13 +133,22 @@ function timeTicks(dates: string[], width: number): AxisTick[] {
   const ticks: AxisTick[] = [];
   for (let k = 0; k < count; k += 1) {
     const index = count === 1 ? 0 : Math.round((k * last) / (count - 1));
-    const anchor = index === 0 ? 'start' : index === last ? 'end' : 'middle';
+    // A lone point sits mid-plot, so its label centres under it.
+    const anchor = last === 0 ? 'middle' : index === 0 ? 'start' : index === last ? 'end' : 'middle';
     ticks.push({ index, label: formatShortDate(dates[index]), anchor });
   }
   return ticks;
 }
 
-/** Shaded columns for the weekend releases, half a step either side of each point, clipped to the plot. */
+/**
+ * Shaded columns for the weekend releases, half a step either side of each point, clipped to the plot.
+ * @param dates - The series' ISO dates, oldest first
+ * @param x - The x position (px) of a point by index
+ * @param half - Half a step between points (px)
+ * @param left - The plot's left edge (px)
+ * @param right - The plot's right edge (px)
+ * @returns The bands
+ */
 function weekendBands(
   dates: string[],
   x: (index: number) => number,

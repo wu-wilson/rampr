@@ -70,7 +70,11 @@ export function changeSince(openNow: number, priorOpen: number | null, daysTrack
   return daysTracked < GATING_DAYS || priorOpen === null ? null : openNow - priorOpen;
 }
 
-/** Map a raw enriched board row to a `BoardCompany`. */
+/**
+ * Map a raw enriched board row to a `BoardCompany`.
+ * @param row - One row of the ranked company query
+ * @returns The company table row, its changes gated per company
+ */
 function toBoardCompany(row: Record<string, unknown>): BoardCompany {
   const open = Number(row.open_now);
   const daysTracked = Number(row.days_tracked);
@@ -87,7 +91,10 @@ function toBoardCompany(row: Record<string, unknown>): BoardCompany {
   };
 }
 
-/** The market-wide change over each window and the prior total it's measured from, counted back from the latest release and summed only over companies whose own change is live, so a board added mid-window never reads as growth. */
+/**
+ * The market-wide change over each window and the prior total it's measured from, counted back from the latest release and summed only over companies whose own change is live, so a board added mid-window never reads as growth.
+ * @returns The `changes` and `changeBases`, each window `null` when no company has a live change that far back
+ */
 async function marketChanges(): Promise<Pick<BoardMarket, 'changes' | 'changeBases'>> {
   const result = await query(
     `WITH windows AS (
@@ -103,7 +110,7 @@ async function marketChanges(): Promise<Pick<BoardMarket, 'changes' | 'changeBas
        SELECT company_id FROM daily_snapshots GROUP BY company_id HAVING COUNT(*) >= $2
      ),
      live AS (
-       SELECT c.id, COUNT(l.id)::int AS open_now
+       SELECT c.id, COUNT(l.external_id)::int AS open_now
          FROM companies c
          LEFT JOIN listings l ON l.company_id = c.id
         GROUP BY c.id
@@ -124,14 +131,13 @@ async function marketChanges(): Promise<Pick<BoardMarket, 'changes' | 'changeBas
 }
 
 /**
- * Build the board: the market lead, the ranked company table, and the `updatedAt` stamp.
- * @param limit - The most companies to return, by rank
+ * Build the board: the market lead, every company ranked, and the `updatedAt` stamp.
  * @returns The full `GET /api/board` response body
  */
-export async function getBoard(limit: number): Promise<BoardResponse> {
+export async function getBoard(): Promise<BoardResponse> {
   const marketResult = await query(
     `WITH open_counts AS (
-       SELECT c.id, COUNT(l.id)::int AS open_now
+       SELECT c.id, COUNT(l.external_id)::int AS open_now
          FROM companies c
          LEFT JOIN listings l ON l.company_id = c.id
         GROUP BY c.id
@@ -165,8 +171,8 @@ export async function getBoard(limit: number): Promise<BoardResponse> {
   // A board no release has read yet (no snapshot, nothing open) ranks after every counted one.
   const rowsResult = await query(
     `WITH open_counts AS (
-       SELECT c.id, c.slug, c.name, c.sector_slug, COUNT(l.id) AS open_now,
-              COUNT(l.id) > 0 OR EXISTS (SELECT 1 FROM daily_snapshots s WHERE s.company_id = c.id) AS counted
+       SELECT c.id, c.slug, c.name, c.sector_slug, COUNT(l.external_id) AS open_now,
+              COUNT(l.external_id) > 0 OR EXISTS (SELECT 1 FROM daily_snapshots s WHERE s.company_id = c.id) AS counted
          FROM companies c
          LEFT JOIN listings l ON l.company_id = c.id
         GROUP BY c.id
@@ -204,9 +210,7 @@ export async function getBoard(limit: number): Promise<BoardResponse> {
      LEFT JOIN days d ON d.company_id = oc.id
      LEFT JOIN prior_7 p7 ON p7.company_id = oc.id
      LEFT JOIN prior_30 p30 ON p30.company_id = oc.id
-     ORDER BY rank
-     LIMIT $1`,
-    [limit],
+     ORDER BY rank`,
   );
   const marketRow = marketResult.rows[0];
 

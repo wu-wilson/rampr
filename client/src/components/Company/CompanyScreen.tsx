@@ -38,7 +38,11 @@ interface CompanyDetailProps {
   slug: string;
 }
 
-/** One company's page: the lead, facts, chart, daily table, and breakdowns, or a loading, error, not-found, or empty state. */
+/**
+ * One company's page: the lead, facts, chart, daily table, and breakdowns, or a loading, error, not-found, or empty state.
+ * @param props - The company's slug
+ * @returns The page, or the state standing in for it
+ */
 const CompanyDetail: React.FC<CompanyDetailProps> = ({ slug }) => {
   const { company, loading, error, notFound } = useCompany(slug);
   useDocumentTitle(notFound ? NOT_TRACKED : (company?.company.name ?? 'Company'));

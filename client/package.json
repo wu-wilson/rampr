@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "start": "serve -s dist -l $PORT"
+    "start": "serve -s dist"
   },
   "dependencies": {
     "d3-scale": "^4.0.2",

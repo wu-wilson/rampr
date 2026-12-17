@@ -1,8 +1,0 @@
-{
-  "name": "rampr-railway",
-  "private": true,
-  "description": "Railway infrastructure as code for rampr",
-  "dependencies": {
-    "railway": "^3.22.0"
-  }
-}

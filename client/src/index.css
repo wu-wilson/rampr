@@ -127,8 +127,11 @@
   .strip-track {
     animation: rampr-strip 150s linear infinite;
   }
-  .strip:hover .strip-track {
-    animation-play-state: paused;
+  /* Paused under a pointer that can hover, like Tailwind's hover styles, so a tap on a phone never leaves it stopped. */
+  @media (hover: hover) and (pointer: fine) {
+    .strip:hover .strip-track {
+      animation-play-state: paused;
+    }
   }
 
   /* The native sector select, drawn as a hairline field with a small chevron. */

@@ -24,7 +24,12 @@ const LINKS: Array<{ to: string; label: string }> = [
 /** The current route is ink, and underlined in a Windows contrast theme, which paints every link one colour. */
 const ACTIVE_LINK = 'text-ink forced-colors:underline forced-colors:underline-offset-[6px]';
 
-/** The release stamp: the number with its long date, or a lone stand-in on day zero or after a failed load, or null while loading. */
+/**
+ * The release stamp: the number with its long date, or a lone stand-in on day zero or after a failed load.
+ * @param meta - The release stamp payload, or null until it loads
+ * @param failed - Whether the load failed with no stamp held
+ * @returns The stamp's short and long text, or null while loading
+ */
 function stampFor(meta: Meta | null, failed: boolean): { short: string; long: string | null } | null {
   if (!meta) return failed ? { short: 'Release unavailable', long: null } : null;
   if (meta.updatedAt === null || meta.releaseNumber === null) return { short: 'Before the first release', long: null };
@@ -36,7 +41,11 @@ interface NavItemProps {
   label: string;
 }
 
-/** A desktop nav link: secondary ink that darkens on hover, ink when active. */
+/**
+ * A desktop nav link: secondary ink that darkens on hover, ink when active.
+ * @param props - The route and its label
+ * @returns The link
+ */
 const NavItem: React.FC<NavItemProps> = ({ to, label }) => (
   <NavLink
     to={to}
@@ -69,8 +78,8 @@ export const AppNav: React.FC = () => {
     <header className="border-b border-line">
       <Rail>
         <div className="relative flex h-[68px] items-center justify-between gap-7">
-          <Link to="/" onClick={handleClose} className="flex shrink-0 items-center gap-2.5 text-ink transition-colors hover:text-ink-2" style={TRANSITION} aria-label="Rampr, home">
-            <StepMark className="-mr-px" />
+          <Link to="/" onClick={handleClose} className="flex shrink-0 items-center gap-[9px] text-ink transition-colors hover:text-ink-2" style={TRANSITION} aria-label="Rampr, home">
+            <StepMark />
             <span className="relative top-px text-[21px] font-semibold leading-none tracking-[-0.025em]">Rampr</span>
           </Link>
 

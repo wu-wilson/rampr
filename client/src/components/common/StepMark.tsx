@@ -3,18 +3,12 @@ import React from 'react';
 /** Rendered width and height (px). */
 const SIZE = 22;
 
-interface StepMarkProps {
-  /** Extra classes for the svg (spacing, alignment). */
-  className?: string;
-}
-
 /**
  * The Rampr mark: one step up, a single monoline stroke in `currentColor`.
- * @param props - Extra classes
  * @returns The mark svg
  */
-export const StepMark: React.FC<StepMarkProps> = ({ className }) => (
-  <svg width={SIZE} height={SIZE} viewBox="0 0 24 24" aria-hidden="true" className={className}>
+export const StepMark: React.FC = () => (
+  <svg width={SIZE} height={SIZE} viewBox="0 0 24 24" aria-hidden="true">
     <path
       d="M3 17.5H10.5V6.5H21"
       fill="none"

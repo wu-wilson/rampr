@@ -7,7 +7,10 @@ const MAX_FAILED_SHARE = 0.1;
 /** How long (ms) the run waits after closing the pool before forcing its exit. */
 const EXIT_GRACE_MS = 5000;
 
-/** Poll every curated company and log the run totals; exits 1 when the company list cannot be loaded, no board could be read, or more than a tenth of boards failed. */
+/**
+ * Poll every curated company and log the run totals; exits 1 when the company list cannot be loaded, no board could be read, or more than a tenth of boards failed.
+ * @returns Resolves once the pool is closed and the exit code is set
+ */
 async function main(): Promise<void> {
   let exitCode = 0;
 

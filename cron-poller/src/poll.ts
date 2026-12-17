@@ -23,7 +23,12 @@ interface PollTotals {
   errored: number;
 }
 
-/** Run tasks with bounded concurrency, staggering every request past the first batch by `POLITE_DELAY_MS`. */
+/**
+ * Run tasks with bounded concurrency, staggering every request past the first batch by `POLITE_DELAY_MS`.
+ * @param tasks - The tasks, started in order
+ * @param limit - The most tasks running at once
+ * @returns Resolves once every task has finished
+ */
 async function runWithConcurrency(
   tasks: Array<() => Promise<void>>,
   limit: number,
@@ -52,7 +57,11 @@ interface CompanyOutcome {
   listingsSeen: number;
 }
 
-/** A one-line reason for a failure: a schema mismatch's first issue and count, or the message (its code or name when empty) followed by its cause. */
+/**
+ * A one-line reason for a failure: a schema mismatch's first issue and count, or the message (its code or name when empty) followed by its cause.
+ * @param err - Any thrown value
+ * @returns The reason, for the run log
+ */
 function describeError(err: unknown): string {
   if (err instanceof ZodError) {
     const [issue] = err.issues;
@@ -63,7 +72,11 @@ function describeError(err: unknown): string {
   return 'cause' in err && err.cause !== undefined ? `${message} (${describeError(err.cause)})` : message;
 }
 
-/** Fetch one company's feed and reconcile it against `listings`. */
+/**
+ * Fetch one company's feed and reconcile it against `listings`.
+ * @param company - The company to poll
+ * @returns Whether the feed was read and how many listings it held, or rejects when the reconcile fails
+ */
 async function pollCompany(company: CompanyRow): Promise<CompanyOutcome> {
   const adapter = adapters[company.provider];
 

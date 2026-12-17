@@ -28,7 +28,11 @@ export interface CompanyRow {
   atsId: string;
 }
 
-/** Narrow the `ats_provider` column to an `AtsProvider`; its check constraint allows nothing else, so any other value throws. */
+/**
+ * Narrow the `ats_provider` column to an `AtsProvider`; its check constraint allows nothing else, so any other value throws.
+ * @param value - The raw column value
+ * @returns The provider
+ */
 function toAtsProvider(value: unknown): AtsProvider {
   if (value === 'greenhouse' || value === 'lever' || value === 'ashby') return value;
   throw new Error(`Unknown ATS provider: ${String(value)}`);

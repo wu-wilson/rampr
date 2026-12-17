@@ -5,7 +5,20 @@ import { config } from '../config';
 
 import type { PoolClient, QueryResult } from 'pg';
 
-let pool: Pool | null = null;
+/** The shared pool, which connects on first use, so the server starts whether or not Postgres is up. */
+const pool = new Pool({
+  connectionString: config.databaseUrl,
+  max: 10,
+  connectionTimeoutMillis: 5000,
+  // UTC, like the poller and the cleanup. The statement timeout ends a slow query on the server, and the longer
+  // client-side query timeout ends one a silent Postgres never answers, so neither holds a request open.
+  query_timeout: 15000,
+  options: '-c timezone=UTC -c statement_timeout=10000',
+});
+
+pool.on('error', (err) => {
+  console.error('Unexpected database pool error:', err.message);
+});
 
 /** The connection holding the current request's snapshot, which `query` reads through while `withSnapshot` runs. */
 const snapshot = new AsyncLocalStorage<PoolClient>();
@@ -27,14 +40,18 @@ export class DatabaseUnavailableError extends Error {
   /** The underlying failure, kept for the logs and never sent to the client. */
   readonly cause: unknown;
 
-  constructor(cause?: unknown) {
+  constructor(cause: unknown) {
     super('Service temporarily unavailable');
     this.name = 'DatabaseUnavailableError';
     this.cause = cause;
   }
 }
 
-/** Whether an error means the connection is gone or unusable (Postgres down, restarting, unresponsive, or a FATAL error), so the client must be discarded. */
+/**
+ * Whether an error means the connection is gone or unusable (Postgres down, restarting, unresponsive, or a FATAL error), so the client must be discarded.
+ * @param err - Any thrown value
+ * @returns True when the connection can't be reused
+ */
 function isConnectionError(err: unknown): boolean {
   if (typeof err !== 'object' || err === null) return false;
   if ('code' in err && typeof err.code === 'string' && CONNECTION_ERROR_CODES.has(err.code)) return true;
@@ -47,7 +64,11 @@ function isConnectionError(err: unknown): boolean {
   );
 }
 
-/** Whether an error should read as the database being unavailable: a lost connection, or a statement timeout. */
+/**
+ * Whether an error should read as the database being unavailable: a lost connection, or a statement timeout.
+ * @param err - Any thrown value
+ * @returns True when the request should fail with a 503
+ */
 function isUnavailable(err: unknown): boolean {
   return isConnectionError(err) || (typeof err === 'object' && err !== null && 'code' in err && err.code === QUERY_CANCELED);
 }
@@ -63,24 +84,10 @@ export function describeError(err: unknown): string {
 }
 
 /**
- * Open the pg pool and probe the connection, starting the server even when Postgres is down.
+ * Probe the database once at startup and log whether it answered.
  * @returns Resolves after the probe, whether it succeeded or failed; reads return 503 until Postgres is reachable
  */
-export async function initDb(): Promise<void> {
-  // UTC, like the poller and the cleanup. The statement timeout ends a slow query on the server, and the
-  // longer client-side query timeout ends one a silent Postgres never answers, so neither holds a request open.
-  pool = new Pool({
-    connectionString: config.databaseUrl,
-    max: 10,
-    connectionTimeoutMillis: 5000,
-    query_timeout: 15000,
-    options: '-c timezone=UTC -c statement_timeout=10000',
-  });
-
-  pool.on('error', (err) => {
-    console.error('Unexpected database pool error:', err.message);
-  });
-
+export async function probeDb(): Promise<void> {
   try {
     await pool.query('SELECT 1');
     console.log('Connected to Postgres');
@@ -96,9 +103,6 @@ export async function initDb(): Promise<void> {
  * @returns The result set, each row a column map whose values the caller coerces; any other SQL error rejects as a 500
  */
 export async function query(text: string, params?: unknown[]): Promise<QueryResult<Record<string, unknown>>> {
-  if (!pool) {
-    throw new DatabaseUnavailableError();
-  }
   try {
     return await (snapshot.getStore() ?? pool).query<Record<string, unknown>>(text, params);
   } catch (err) {
@@ -112,9 +116,6 @@ export async function query(text: string, params?: unknown[]): Promise<QueryResu
  * @returns Whatever `read` resolves to
  */
 export async function withSnapshot<T>(read: () => Promise<T>): Promise<T> {
-  if (!pool) {
-    throw new DatabaseUnavailableError();
-  }
   let client: PoolClient;
   try {
     client = await pool.connect();

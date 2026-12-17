@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 
 import { apiGet, toUserMessage } from '../lib/api';
 
-import { BOARD_LIMIT } from '../constants/config';
-
 import type { BoardResponse } from '../types/board';
 
 /** Result of {@link useBoard}. */
@@ -30,7 +28,7 @@ export function useBoard(): UseBoardResult {
       setError(null);
 
       try {
-        const data = await apiGet<BoardResponse>(`/api/board?limit=${BOARD_LIMIT}`);
+        const data = await apiGet<BoardResponse>('/api/board');
         if (!cancelled) setBoard(data);
       } catch (err) {
         if (!cancelled) {

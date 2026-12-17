@@ -39,12 +39,20 @@ const entries = new Map<string, Entry>();
 const pending = new Map<string, Promise<Entry | null>>();
 let totalBytes = 0;
 
-/** The `Cache-Control` for a fresh body: public for the whole seconds it has left, so a browser copy never outlives this one. */
+/**
+ * The `Cache-Control` for a fresh body: public for the whole seconds it has left, so a browser copy never outlives this one.
+ * @param entry - The stored body
+ * @param now - The current `Date.now()`
+ * @returns The header value
+ */
 function freshFor(entry: Entry, now: number): string {
   return `public, max-age=${Math.floor((entry.builtAt + TTL_MS - now) / 1000)}`;
 }
 
-/** Drop a key's stored body, if any. */
+/**
+ * Drop a key's stored body, if any.
+ * @param key - The cache key
+ */
 function remove(key: string): void {
   const entry = entries.get(key);
   if (!entry) return;
@@ -52,7 +60,11 @@ function remove(key: string): void {
   totalBytes -= entry.size;
 }
 
-/** Store a body as the most recently used, then evict the least recently used past the entry and byte caps. */
+/**
+ * Store a body as the most recently used, then evict the least recently used past the entry and byte caps.
+ * @param key - The cache key
+ * @param entry - The body, skipped when it is over `MAX_ENTRY_BYTES`
+ */
 function store(key: string, entry: Entry): void {
   remove(key);
   if (entry.size > MAX_ENTRY_BYTES) return;
@@ -64,7 +76,12 @@ function store(key: string, entry: Entry): void {
   }
 }
 
-/** Build a key's body once for every request waiting on it, storing it, or dropping the key when `load` finds nothing. */
+/**
+ * Build a key's body once for every request waiting on it, storing it, or dropping the key when `load` finds nothing.
+ * @param key - The cache key
+ * @param load - Builds the response, or resolves `null` when there is nothing to store
+ * @returns The stored entry, or `null` when `load` found nothing, rejecting with `load`'s error
+ */
 function build(key: string, load: () => Promise<object | null>): Promise<Entry | null> {
   const inFlight = pending.get(key);
   if (inFlight) return inFlight;

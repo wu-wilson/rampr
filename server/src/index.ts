@@ -10,7 +10,7 @@ import { boardRouter } from './routes/board';
 import { companyRouter } from './routes/company';
 import { marketRouter } from './routes/market';
 import { metaRouter } from './routes/meta';
-import { describeError, initDb } from './services/db';
+import { describeError, probeDb } from './services/db';
 
 const app = express();
 
@@ -22,7 +22,7 @@ app.disable('x-powered-by');
 app.use(requestLogger);
 app.use(createCorsMiddleware());
 
-// Health check (Railway healthcheckPath).
+// Health check.
 app.get('/', (_req, res) => {
   res.json({ status: 'ok', service: 'rampr-api' });
 });
@@ -43,14 +43,17 @@ app.use((_req, res) => {
 // Error handler (tail)
 app.use(errorHandler);
 
-/** Log why the API could not start and exit non-zero. */
+/**
+ * Log why the API could not start and exit non-zero.
+ * @param err - The startup failure
+ */
 function fail(err: unknown): void {
   console.error(`Failed to start rampr API: ${describeError(err)}`);
   process.exit(1);
 }
 
 // Start (after the DB connection probe)
-initDb()
+probeDb()
   .then(() => {
     const server = app.listen(config.port, () => {
       console.log(`rampr API running on port ${config.port}`);

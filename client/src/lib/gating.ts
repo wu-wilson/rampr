@@ -19,7 +19,11 @@ export function gatingCells(daysTracked: number): boolean[] {
   return Array.from({ length: GATING_DAYS }, (_, index) => index < filled);
 }
 
-/** Clamp a raw tracked-days count into the 0..GATING_DAYS display range. */
+/**
+ * Clamp a raw tracked-days count into the 0..GATING_DAYS display range.
+ * @param daysTracked - Daily releases accrued so far
+ * @returns The count of cells to fill
+ */
 function clampDays(daysTracked: number): number {
   return Math.max(0, Math.min(GATING_DAYS, daysTracked));
 }

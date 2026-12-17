@@ -4,7 +4,10 @@ import { closePool, deleteOldSnapshots } from './db';
 /** How long (ms) the run waits after closing the pool before forcing its exit. */
 const EXIT_GRACE_MS = 5000;
 
-/** Prune `daily_snapshots` past the retention window and log the deleted count; exits 1 only on a database failure. */
+/**
+ * Prune `daily_snapshots` past the retention window and log the deleted count; exits 1 only on a database failure.
+ * @returns Resolves once the pool is closed and the exit code is set
+ */
 async function main(): Promise<void> {
   let exitCode = 0;
 

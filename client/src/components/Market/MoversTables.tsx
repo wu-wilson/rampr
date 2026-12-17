@@ -21,7 +21,11 @@ interface MoverTableProps {
   emptyNote: string;
 }
 
-/** One side of the movers tables: a header and a row per mover, each linking to the company. */
+/**
+ * One side of the movers tables: a header and a row per mover, each linking to the company.
+ * @param props - The side's title, its movers, and the note for no movers
+ * @returns The table
+ */
 const MoverTable: React.FC<MoverTableProps> = ({ title, movers, emptyNote }) => (
   <div className="bleed-x md:mx-0">
     <div className={`grid h-[38px] items-center gap-3.5 border-y border-line text-[12px] font-medium text-ink-3 print:break-after-avoid print:break-inside-avoid ${COLUMNS}`}>

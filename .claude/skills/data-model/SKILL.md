@@ -9,7 +9,7 @@ description: The four tables, how every board/company/market number is derived, 
 
 - **sectors** `(slug PK, label, sort_order)` — 9 curated rows.
 - **companies** `(id PK, slug UNIQUE, name, sector_slug FK, ats_provider, ats_id, careers_url, tracked_since)` — curated seed.
-- **listings** `(id PK, company_id FK, external_id, department, location, remote_type)` — **currently-open roles only**; `UNIQUE(company_id, external_id)`.
+- **listings** `(company_id FK, external_id, department, location, remote_type, PK(company_id, external_id))` — **currently-open roles only**.
 - **daily_snapshots** `(company_id FK, snapshot_date, open_count, PK(company_id, snapshot_date))` — forward-only time series.
 
 No views, no aggregate tables. Everything below is derived at query time.
@@ -42,8 +42,8 @@ Gated trend fields return empty `points` / `null` deltas, with `gated: true` on 
 
 All read-only JSON under `/api`. Money-free; counts are integers. `updatedAt` = `MAX(snapshot_date)` as an ISO date (or `null` before the first poll).
 
-### `GET /api/board?limit=`
-- `limit` is the most companies to return by rank, default 25, max 250. The client requests `limit=250` once and sorts and filters locally.
+### `GET /api/board`
+- Every company, by rank. The client sorts and filters them locally.
 ```jsonc
 {
   "market":  { "totalOpen": 8317, "companyCount": 100,
@@ -103,7 +103,7 @@ The release stamp for the masthead and the facts the Method page cites; screens 
 ```jsonc
 { "updatedAt": "2026-07-19", "releaseNumber": 22,     // both null before the first poll; releaseNumber = days since tracking began + 1
   "firstRelease": "2026-06-28", "companyCount": 100,   // firstRelease null only with no companies seeded
-  "sources": { "greenhouse": 61, "lever": 9, "ashby": 30 } }
+  "sources": { "greenhouse": 61, "lever": 8, "ashby": 31 } }
 ```
 
 ## Day-zero

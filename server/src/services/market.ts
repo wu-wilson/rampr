@@ -81,7 +81,11 @@ interface MarketResponse {
   movers: Movers;
 }
 
-/** Map a raw mover row to the `Mover` contract. */
+/**
+ * Map a raw mover row to the `Mover` contract.
+ * @param row - One row of the movers query
+ * @returns The mover
+ */
 function toMover(row: Record<string, unknown>): Mover {
   return {
     slug: String(row.slug),
@@ -91,11 +95,15 @@ function toMover(row: Record<string, unknown>): Mover {
   };
 }
 
-/** The largest 7-day moves in one direction among companies whose own change is live. */
+/**
+ * The largest 7-day moves in one direction among companies whose own change is live.
+ * @param direction - `up` for the heating list, `down` for the cooling list
+ * @returns Up to `MOVERS_LIMIT` movers, the largest move first
+ */
 async function fetchMovers(direction: 'up' | 'down'): Promise<Mover[]> {
   const result = await query(
     `WITH open_now AS (
-       SELECT c.id, c.slug, c.name, s.label AS sector_label, COUNT(l.id) AS open_now
+       SELECT c.id, c.slug, c.name, s.label AS sector_label, COUNT(l.external_id) AS open_now
          FROM companies c
          JOIN sectors s ON s.slug = c.sector_slug
          LEFT JOIN listings l ON l.company_id = c.id
@@ -138,7 +146,7 @@ export async function getMarket(): Promise<MarketResponse> {
 
   const sectorsResult = await query(
     `WITH live AS (
-       SELECT c.id, c.sector_slug, COUNT(l.id)::int AS open_now
+       SELECT c.id, c.sector_slug, COUNT(l.external_id)::int AS open_now
          FROM companies c
          LEFT JOIN listings l ON l.company_id = c.id
         GROUP BY c.id

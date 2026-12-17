@@ -12,7 +12,12 @@ export function parseIsoDate(iso: string): Date {
   return new Date(`${iso}T00:00:00Z`);
 }
 
-/** Format an ISO date in UTC, so a viewer far from UTC never sees a release land on the wrong day. */
+/**
+ * Format an ISO date in UTC, so a viewer far from UTC never sees a release land on the wrong day.
+ * @param iso - An ISO date string
+ * @param options - The date fields to show
+ * @returns The formatted date
+ */
 function formatIsoDate(iso: string, options: Intl.DateTimeFormatOptions): string {
   return parseIsoDate(iso).toLocaleDateString('en-US', { ...options, timeZone: 'UTC' });
 }
@@ -149,7 +154,7 @@ export function formatOrdinal(rank: number): string {
 }
 
 /**
- * The daily release time as scheduled.
+ * The daily release time in UTC.
  * @returns A UTC clock label like `08:00 UTC`
  */
 export function formatReleaseTimeUtc(): string {

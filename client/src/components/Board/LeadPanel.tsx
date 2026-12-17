@@ -10,7 +10,11 @@ import { GATING_DAYS, SERIES_DAYS } from '../../constants/config';
 
 import type { MarketSummary } from '../../types/board';
 
-/** Capitalize a word for the start of a sentence. */
+/**
+ * Capitalize a word for the start of a sentence.
+ * @param word - A lowercase word
+ * @returns The word with its first letter in capitals
+ */
 const capitalize = (word: string): string => word[0].toUpperCase() + word.slice(1);
 
 /** The four trailing windows the facts row reports, with their labels and lengths. */
@@ -21,7 +25,11 @@ const WINDOWS: Array<{ key: keyof MarketSummary['changes']; label: string; days:
   { key: 'day90', label: '90 days', days: 90 },
 ];
 
-/** The lead sentences beneath the figure: the seven-day move, then how many boards sit at a series or 90-day high and how concentrated the postings are. */
+/**
+ * The lead sentences beneath the figure: the seven-day move, then how many boards sit at a series or 90-day high and how concentrated the postings are.
+ * @param props - The market summary
+ * @returns The sentences, or the cadence and gating note before changes exist
+ */
 const LeadSentence: React.FC<LeadPanelProps> = ({ market }) => {
   const delta = market.changes.day7;
   if (delta === null) {

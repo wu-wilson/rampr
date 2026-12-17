@@ -8,7 +8,11 @@ interface CompanyMarkProps {
   slug: string;
 }
 
-/** A company's mark from `public/marks/<slug>.png` in a fixed 22px box, kept empty if the file fails so the track never shifts. */
+/**
+ * A company's mark from `public/marks/<slug>.png` in a fixed 22px box, kept empty if the file fails so the track never shifts.
+ * @param props - The company's slug
+ * @returns The mark's box
+ */
 const CompanyMark: React.FC<CompanyMarkProps> = ({ slug }) => {
   const [failed, setFailed] = useState(false);
   return (

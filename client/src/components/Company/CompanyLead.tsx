@@ -11,7 +11,11 @@ import { GATING_DAYS, SERIES_DAYS } from '../../constants/config';
 import type { SeriesExtremes } from '../../lib/series';
 import type { CompanyResponse } from '../../types/company';
 
-/** The company's lead sentences: the seven-day move, whether it landed at a series high or low, then how many postings are remote. */
+/**
+ * The company's lead sentences: the seven-day move, whether it landed at a series high or low, then how many postings are remote.
+ * @param props - The company payload and the series extremes
+ * @returns The sentences
+ */
 const LeadSentence: React.FC<CompanyLeadProps> = ({ data, extremes }) => {
   const { open, delta7d, breakdowns } = data;
   const remote = breakdowns.workMix.remote.count;

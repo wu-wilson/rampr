@@ -4,13 +4,21 @@ import { RULE_CLEARANCE, RULE_SPACING } from '../constants/config';
 
 import type { RefObject } from 'react';
 
-/** The smallest odd whole number at or above a height, so a block centres in a rule span on whole pixels. */
+/**
+ * The smallest odd whole number at or above a height, so a block centres in a rule span on whole pixels.
+ * @param height - A measured height (px)
+ * @returns The odd height (px)
+ */
 function oddCeil(height: number): number {
   const whole = Math.ceil(height);
   return whole % 2 === 1 ? whole : whole + 1;
 }
 
-/** The smallest `RULE_SPACING × k + 1` at or above a height: a span whose first and last pixels both sit on rules. */
+/**
+ * The smallest `RULE_SPACING × k + 1` at or above a height: a span whose first and last pixels both sit on rules.
+ * @param height - A measured height (px)
+ * @returns The rule span (px)
+ */
 function ruleSpan(height: number): number {
   return Math.ceil((height - 1) / RULE_SPACING) * RULE_SPACING + 1;
 }

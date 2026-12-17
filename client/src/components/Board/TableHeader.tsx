@@ -19,7 +19,11 @@ interface SortButtonProps {
   className?: string;
 }
 
-/** A sortable column header: the label with a small chevron that appears on the active column and turns when the order flips. */
+/**
+ * A sortable column header: the label with a small chevron that appears on the active column and turns when the order flips.
+ * @param props - The column, its label, whether it aligns right, and extra classes
+ * @returns The header button, with a plain-text copy for paper
+ */
 const SortButton: React.FC<SortButtonProps> = ({ column, label, right, className }) => {
   const sort = useFilterStore((s) => s.sort);
   const toggleSort = useFilterStore((s) => s.toggleSort);

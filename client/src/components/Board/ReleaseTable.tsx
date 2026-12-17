@@ -17,7 +17,12 @@ import { TABLE_PREVIEW_ROWS } from '../../constants/config';
 import type { BoardCompany, BoardSort } from '../../types/board';
 import type { SectorOption } from './TableControls';
 
-/** Order the rows for the active sort. */
+/**
+ * Order the company table's rows for the active sort.
+ * @param rows - The rows to order
+ * @param sort - The active sort
+ * @returns A sorted copy of the rows
+ */
 function orderRows(rows: BoardCompany[], sort: BoardSort): BoardCompany[] {
   const direction = sort.ascending === naturalAscending(sort.key) ? 1 : -1;
   const byChange =
@@ -38,7 +43,14 @@ function orderRows(rows: BoardCompany[], sort: BoardSort): BoardCompany[] {
   return [...rows].sort(compare[sort.key]);
 }
 
-/** The print line naming what a printed table holds, since paper has no controls, or null when it holds the whole board. */
+/**
+ * The print line naming what a printed table holds, since paper has no controls.
+ * @param shown - Rows the table shows
+ * @param matching - Rows that match the sector and search
+ * @param sectorLabel - The chosen sector's label, or undefined for all sectors
+ * @param query - The trimmed search, or empty
+ * @returns The line, or null when the table holds the whole board
+ */
 function printedScope(shown: number, matching: number, sectorLabel: string | undefined, query: string): string | null {
   const noun = `${sectorLabel ? `${sectorLabel} ` : ''}${matching === 1 ? 'company' : 'companies'}${query ? ` matching “${query}”` : ''}`;
   if (shown < matching) return `The first ${formatCount(shown)} of ${formatCount(matching)} ${noun}.`;

@@ -17,6 +17,7 @@ All three are public JSON, no auth. Each adapter fetches one board token and ret
               "location": { "name": "San Francisco, CA" },
               "departments": [ { "name": "Engineering" } ] } ] }
 ```
+- `content=true` is what adds `departments`, along with each job's full description, which is why the largest boards run to several megabytes
 - `externalId` = `String(job.id)`
 - `department` = first `departments[].name` that isn't empty or `"No Department"`, else `null`
 - `location` = `location.name`
